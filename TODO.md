@@ -9,8 +9,8 @@
 
 - [x] Executar **T0.1–T0.8** (repo + build + `ymfm` fazendo som)
 - [ ] Confirmar as decisões em aberto da seção 12 do `PLANO.md` (`.ymas`, estéreo, `reg`)
-- [x] Fechar **T1.1–T1.9** (`docs/FORMAT.md` + `docs/NOTES.md` + exemplos)
-- [ ] Fechar **T1.10** (revisão + tag `format-v0.1`, depende do commit inicial)
+- [x] Fechar **T1.1–T1.10** (`docs/FORMAT.md` + `docs/NOTES.md` + exemplos + tag `format-v0.1`)
+- [ ] Iniciar **F3** (`ymas`: `.ymas` → `.bym`) e depois **F2** (`ymglc`)
 
 ## Bloqueios de decisão (antes da F1)
 
@@ -52,7 +52,7 @@
 - [x] **T1.7** Definir limites e erros de validação (tamanho, canais, presets, labels, offsets) — `P0` `S`
 - [x] **T1.8** Atualizar `AGENTS.md` com o fluxo `.ymgl → .ymas → .bym` — `P0` `S`
 - [x] **T1.9** Escrever 2 `.ymas` à mão (`hello`, `raw` com `reg`) e validar o encoding mentalmente — `P1` `M`
-- [ ] **T1.10** Revisão cruzada e tag `format-v0.1` (depende do commit inicial) — `P1` `S`
+- [x] **T1.10** Revisão cruzada e tag `format-v0.1` — `P1` `S`
 
 **Saída:** `FORMAT.md` congelado; nenhuma implementação depende de suposições.
 
