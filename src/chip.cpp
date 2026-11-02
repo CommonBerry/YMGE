@@ -86,6 +86,16 @@ namespace bym
           chip_.write (2, static_cast<std::uint8_t> (reg & 0xFF));
           chip_.write (3, value);
         }
+
+      /* A key-off followed by a key-on on the same sample would not be seen by
+       * ymfm: it latches the key state and only clocks it during generate().
+       * Advance one native sample after each key-off so a legato note really
+       * releases before it is keyed on again. This only changes the envelope
+       * edge; the output timeline is driven by the resampler, not by this
+       * extra input sample. */
+      if (reg == 0x28 && (value & 0xF0) == 0 &&
+          next_input_ - input_index_ < kRingSize - kHalf - 2)
+        generate_native (1);
     }
 
     void

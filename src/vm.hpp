@@ -83,6 +83,7 @@ namespace bym
       bool finished_ = false;
       bool loop_guard_ = false;
       std::uint32_t wait_ticks_ = 0;
+      std::uint8_t keyed_on_ = 0; /* one bit per channel, bit 0 = channel 1 */
       std::array<ChannelState, 6> channels_ {};
 
       void apply_preset (RegisterSink &sink, std::uint8_t channel,

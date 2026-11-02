@@ -469,6 +469,52 @@ namespace
   }
 
   void
+  test_legato_retrigger ()
+  {
+    const std::array<std::uint8_t, 4> tl = { { 0, 0, 0, 0 } };
+    const std::vector<std::vector<std::uint8_t>> presets = {
+      pack_preset (0, 0, tl)
+    };
+
+    /* Two C4 notes back to back: the second one must key the channel off
+     * before keying it on again, otherwise the YM2612 envelope never
+     * restarts. */
+    const std::vector<std::uint8_t> code = {
+      0x01, 0x07, 0x00, 0x40, 0x81, 0x40, 0x81, 0xff
+    };
+    const std::vector<std::uint8_t> bytes = make_file (code, presets);
+
+    bym::FileView view;
+    if (!load_view (bytes, view))
+      return;
+
+    bym::detail::Player player (view, 8000);
+    RecordingSink sink;
+    sink.player = &player;
+    player.start (sink);
+    render_chunked (player, sink, 2001, { 2001 });
+
+    CHECK (sink.entries.size () == 43);
+    expect_entry (sink.entries, 30, 0xa4, 0x1d, 0);
+    expect_entry (sink.entries, 31, 0xa0, 0x07, 0);
+    expect_entry (sink.entries, 32, 0x28, 0xf0, 0);
+
+    /* C4 again at tick 1 (sample 1000): release, frequency, key-on. */
+    expect_entry (sink.entries, 33, 0x28, 0x00, 1000);
+    expect_entry (sink.entries, 34, 0xa4, 0x1d, 1000);
+    expect_entry (sink.entries, 35, 0xa0, 0x07, 1000);
+    expect_entry (sink.entries, 36, 0x28, 0xf0, 1000);
+
+    /* End silences all six channels at tick 2 (sample 2000). */
+    expect_entry (sink.entries, 37, 0x28, 0x00, 2000);
+    expect_entry (sink.entries, 38, 0x28, 0x01, 2000);
+    expect_entry (sink.entries, 39, 0x28, 0x02, 2000);
+    expect_entry (sink.entries, 40, 0x28, 0x04, 2000);
+    expect_entry (sink.entries, 41, 0x28, 0x05, 2000);
+    expect_entry (sink.entries, 42, 0x28, 0x06, 2000);
+  }
+
+  void
   test_loop_disable_and_guard ()
   {
     {
@@ -558,6 +604,7 @@ main ()
   test_fractional_clock ();
   test_volume_and_channel_bank ();
   test_channel_4_bank ();
+  test_legato_retrigger ();
   test_loop_disable_and_guard ();
   test_engine ();
 

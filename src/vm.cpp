@@ -76,6 +76,7 @@ namespace bym
       finished_ = false;
       loop_guard_ = false;
       wait_ticks_ = 0;
+      keyed_on_ = 0;
       channels_ = {};
     }
 
@@ -89,7 +90,10 @@ namespace bym
     Vm::key_off_all (RegisterSink &sink) noexcept
     {
       for (std::uint8_t channel = 1; channel <= 6; ++channel)
-        sink.write (0x28, key_selector (channel));
+        {
+          sink.write (0x28, key_selector (channel));
+          keyed_on_ &= static_cast<std::uint8_t> (~(1U << (channel - 1)));
+        }
     }
 
     void
@@ -170,6 +174,14 @@ namespace bym
         static_cast<std::uint16_t> (channel_bank (active_channel_) +
                                     channel_slot (active_channel_));
 
+      const std::uint8_t bit =
+        static_cast<std::uint8_t> (1U << (active_channel_ - 1));
+
+      /* A note-on on an already keyed channel must release first, otherwise
+       * the YM2612 envelope keeps its old state and the new note is silent. */
+      if ((keyed_on_ & bit) != 0)
+        sink.write (0x28, key_selector (active_channel_));
+
       /* Latch the upper F-Number/block byte first, then the lower byte. */
       sink.write (base + 0xA4,
                   static_cast<std::uint8_t> ((info->block << 3) |
@@ -178,6 +190,7 @@ namespace bym
       sink.write (0x28,
                   static_cast<std::uint8_t> (0xF0 |
                                              key_selector (active_channel_)));
+      keyed_on_ |= bit;
     }
 
     void
@@ -186,7 +199,13 @@ namespace bym
       if (active_channel_ == 0)
         return;
 
+      const std::uint8_t bit =
+        static_cast<std::uint8_t> (1U << (active_channel_ - 1));
+      if ((keyed_on_ & bit) == 0)
+        return;
+
       sink.write (0x28, key_selector (active_channel_));
+      keyed_on_ &= static_cast<std::uint8_t> (~bit);
     }
 
     StepResult
