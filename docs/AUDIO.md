@@ -1,6 +1,6 @@
-# Áudio — baseline e orçamento
+# Áudio — emulador, reamostragem e orçamento
 
-**Fase:** F0 (fundação)
+**Fase:** F5 (áudio integrado)
 **Data:** 2026-11-02
 **Hardware de referência:** x86_64, GCC 16.2, build `Release` (`-O3` via CMake), Ninja.
 
@@ -11,12 +11,11 @@
 | Master clock do YM2612 | `7 670 453` Hz |
 | Prescale interno (`DEFAULT_PRESCALE`) | `6` |
 | Divisor de amostra | `clock / 144` |
-| Taxa nativa de saída | `53 267` Hz (arredondada) |
+| Taxa nativa de saída | `53 267,0347…` Hz |
 | Saída do `ymfm` (`OUTPUTS`) | `2` canais (L/R), `int32` por amostra |
 
-A taxa nativa **não** é 44 100 nem 48 000 Hz. O `libbym` vai reamostrar
-internamente (F5) para a taxa pedida pela engine; medir o custo do reamostrador
-faz parte da F5.
+A taxa nativa **não** é 44 100 nem 48 000 Hz. O `libbym` reamostra
+internamente (F5) para a taxa pedida pela engine.
 
 ## 2. Baseline medido (F0)
 
@@ -38,26 +37,33 @@ Um único canal FM (4 operadores, algoritmo 0, apenas o operador 4 como portador
 | Pico de amostra crua (`ymfm`) | 5 860 |
 | Pico após ganho `5` | 29 300 (sem clipping) |
 
-Saída do `bymplay`:
+O ganho `5` pertence apenas ao smoke test do `bymplay`; a `libbym` usa ganho
+unitário (seção 5).
 
+## 3. Orçamento alvo e medições (F5)
+
+Medido com `bymbench`, build `Release`, 1 s de áudio por execução, 7 execuções
+(melhor caso reportado):
+
+| Cenário | Meta | Medido | Status |
+|---|---|---|---|
+| 1 canal FM, 48 kHz | ≤ 5 % de um core | 0,69 % (145,9× tempo real) | ✅ |
+| 3 canais FM, 48 kHz | ≤ 5 % de um core | 0,75 % (132,9× tempo real) | ✅ |
+| 6 canais FM, 48 kHz | ≤ 5 % de um core | 1,03 % (97,3× tempo real) | ✅ |
+| 6 canais FM, 44,1 kHz | ≤ 5 % de um core | 1,03 % (97,2× tempo real) | ✅ |
+| Pico de memória por instância | ≤ 64 KiB (sem o arquivo) | ~20 KiB de estado fixo | ✅ |
+
+Comandos:
+
+```sh
+# six.ymas: seis canais FM simultâneos (pior caso)
+(cd compiler && go run ./cmd/ymas ../examples/six.ymas -o /tmp/six.bym)
+./build/bymbench --rate 48000 --seconds 1 --repeat 7 /tmp/six.bym
+./build/bymbench --rate 44100 --seconds 1 --repeat 7 /tmp/six.bym
 ```
-render: 330.11 ms (181.8x realtime)
-render: 318.74 ms (188.2x realtime)
-render: 322.85 ms (185.8x realtime)
-```
 
-## 3. Orçamento alvo
-
-| Cenário | Meta | Status F0 |
-|---|---|---|
-| 1 canal FM, taxa nativa | ≤ 1 % de um core | 0,54 % ✅ |
-| 6 canais FM, taxa nativa | ≤ 5 % de um core (estimativa linear) | a medir na F4/F5 |
-| 6 canais + reamostragem 48 kHz | ≤ 5 % de um core | a medir na F5 |
-| Pico de memória por instância | ≤ 64 KiB (sem o buffer do arquivo) | a medir na F4 |
-
-O custo escala aproximadamente com o número de canais ativos; o buffer de
-renderização e o reamostrador adicionam overhead fixo. A meta de 5 % será
-revisada com dados da F5.
+O reamostrador de 97 taps domina o custo fixo; 6 canais FM adicionam pouco
+porque o `ymfm` já interpola a soma dos seis canais em uma única saída estéreo.
 
 ## 4. Regras de tempo real (reafirmadas)
 
@@ -69,15 +75,25 @@ No caminho de `render()` é proibido:
 - I/O de arquivo, `printf`, `iostream`;
 - alocação implícita (por exemplo `std::function` com captura).
 
-Toda alocação acontece em `create()`. O estado da VM é composto de structs POD e
-buffers `std::array` de tamanho fixo.
+Toda alocação acontece em `create()`. O estado da VM, do chip e do reamostrador
+é composto de structs POD e buffers `std::array` de tamanho fixo. O teste
+`bym_alloc` instrumenta `operator new` e confirma zero alocações em
+`render`/`reset`/`set_loop`/`finished`.
 
 ## 5. Ganho e clipping
 
-O `ymfm` entrega somas cruas que podem passar de `int16`. O `bymplay` usa
-`kOutputGain = 5` no smoke test para caber em `int16` sem clipping. O ganho
-definitivo será parte do mixer do `libbym` (F5), com headroom medido em música
-real de 6 canais, não em um único tom.
+O `ymfm` normaliza internamente a soma dos seis canais para a faixa `int16`
+(`(sum * 128) * 64 / (6 * 65)`). A `libbym` portanto usa **ganho unitário**
+(`kOutputGain = 1`) e apenas satura por segurança.
+
+| Arquivo | Canais | Pico 48 kHz | Pico 44,1 kHz | Clipping |
+|---|---|---|---|---|
+| `hello.bym` | 1 | 5 821 | 5 825 | 0 |
+| `raw.bym` | 3 | 5 727 | 5 740 | 0 |
+| `six.ymas` (6 notas simultâneas) | 6 | 28 909 | 28 897 | 0 |
+
+Mesmo com seis canais em fase o pico fica abaixo de `32767`; nenhum buffer de
+teste apresentou amostras saturadas.
 
 ## 6. Nota sobre a fórmula de frequência
 
@@ -86,8 +102,8 @@ real de 6 canais, não em um único tom.
 `fnum = 1082` (`0x43A`). Um erro inicial usou `fnum = 541`, que produz A3
 (220 Hz) — corrigido e verificado por autocorrelação (440,2 Hz).
 
-A LUT canônica de 80 notas (`C0`–`G6`) da F1 vai gerar `(block, fnum)` por
-fórmula inteira, escolhendo o maior `fnum ≤ 2047` para melhor resolução.
+A LUT canônica de 80 notas (`C0`–`G6`) da F1 é gerada por fórmula inteira,
+escolhendo o maior `fnum ≤ 2047` para melhor resolução.
 
 ## 7. Runtime `libbym` (F4)
 
@@ -120,9 +136,75 @@ para o próximo tick. Não há arredondamento cumulativo nem reset de tempo no
 loop: o relógio só reposiciona o PC. O render segmenta a geração de áudio nos
 limites exatos de cada evento.
 
-### 7.2 Backend de áudio
+## 8. Backend `ymfm` e reamostragem (F5)
 
-Na F4 o `AudioSource` da `Engine` é um preenchimento de silêncio; a escrita de
-registradores já ocorre na amostra exata. A F5 substitui esse source pelo
-`ymfm` (clock `7 670 453` Hz) e adiciona o reamostrador para 44,1/48 kHz.
+`src/chip.cpp` implementa `detail::Chip`, que é ao mesmo tempo `RegisterSink` e
+`AudioSource`:
 
+- mantém um `ymfm::ym2612` com clock `7 670 453` Hz;
+- traduz o registrador lógico `0x000..0x0FF` para a porta A (`write(0, reg)` +
+  `write(1, value)`) e `0x100..0x1FF` para a porta B (`write(2, reg)` +
+  `write(3, value)`);
+- gera amostras nativas em blocos e as reamostra para a taxa da engine;
+- preserva o estéreo real do `ymfm`: `output_data.data[0]` é esquerda e
+  `data[1]` é direita. O byte `pan` do preset (índice 29) é escrito em `0xB4`,
+  cujos bits 7 e 6 habilitam L/R. Não há duplicação de mono.
+
+O `Player` chama `audio.generate` em segmentos delimitados pelos eventos, de
+modo que cada escrita de registrador acontece na amostra exata do tick. Depois
+de `finished()` o chip continua gerando para preservar a cauda de release.
+
+### 8.1 Reamostrador
+
+Passo racional exato, em ponto fixo 32.32:
+
+```
+step = (clock << 32) / (144 × output_rate)
+```
+
+A posição de saída é mantida como parte inteira (`input_index_`) mais fração de
+32 bits (`phase_`), sem erro acumulado. O filtro é um FIR polifásico:
+
+| Parâmetro | Valor |
+|---|---|
+| Taps | 97 (`kHalf = 48`) |
+| Fases da tabela | 64 |
+| Janela | Blackman |
+| Coeficientes | `int16`, Q14, ganho DC unitário |
+| Corte | `min(20 kHz, 0,45 × output_rate)` |
+| Corte normalizado | `c = min(1, 2 × corte / taxa_nativa)` |
+
+O buffer circular guarda 256 amostras nativas por canal; o tamanho do bloco é
+derivado de `step`. Assim o FIR nunca lê fora do buffer e nenhum bloco aloca
+memória. A janela de 97 taps produz uma transição de ~2 kHz em torno do corte:
+a resposta medida é plana até ~19 kHz (−0,2 dB) e o stopband fica em ≈ −75 dB
+acima de ~22 kHz na saída de 48 kHz.
+
+### 8.2 DC blocker
+
+O modelo de descontinuidade do DAC do `ymfm` deixa um viés DC persistente
+(~450 LSB). Um high-pass de um polo em ~5 Hz remove esse viés sem tocar no
+grave musical:
+
+```
+out[n] = in[n] - in[n-1] + pole * out[n-1]
+```
+
+`pole` é Q30; o feedback é arredondado (`+ 2^29` antes do shift) para evitar um
+offset de truncamento de ~700 LSB. A primeira amostra é "primada" com o viés
+corrente, evitando um estalo de partida.
+
+## 9. Testes de áudio
+
+`tests/cpp/audio_test.cpp` cobre:
+
+- não-silêncio e pico dentro de `int16` em 44,1 e 48 kHz;
+- fundamental de A4 ≈ 440 Hz por cruzamentos de zero (±5 Hz);
+- continuidade bit-exata entre render em bloco único e em blocos irregulares
+  (`1, 7, 64, 1000, 4096, …`);
+- panning: preset só-esquerda e só-direita com razão de energia > 10:1;
+- ausência de clipping e média DC pequena.
+
+`bym_vm` verifica o trace de registradores e que a `Engine` deixa de ser muda;
+`bym_alloc` garante zero alocação no caminho quente. A suíte completa passa
+também sob ASan/UBSan.

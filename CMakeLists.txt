@@ -37,6 +37,7 @@ add_subdirectory(third_party/ymfm)
 # ---------------------------------------------------------------------------
 
 add_library(bym STATIC
+  src/chip.cpp
   src/engine.cpp
   src/format.cpp
   src/version.cpp
@@ -45,6 +46,10 @@ add_library(bym STATIC
 target_include_directories(bym
   PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/include)
+
+target_link_libraries(bym
+  PRIVATE
+    ymfm)
 
 target_compile_features(bym PUBLIC cxx_std_20)
 bym_enable_warnings(bym)
@@ -71,6 +76,15 @@ target_link_libraries(bymdump
     bym)
 
 bym_enable_warnings(bymdump)
+
+add_executable(bymbench
+  tools/bymbench/main.cpp)
+
+target_link_libraries(bymbench
+  PRIVATE
+    bym)
+
+bym_enable_warnings(bymbench)
 
 # ---------------------------------------------------------------------------
 # Tests
@@ -114,6 +128,22 @@ if(YMGE_BUILD_TESTS)
 
   add_test(NAME bym_vm
     COMMAND bym_vm_test)
+
+  add_executable(bym_audio_test
+    tests/cpp/audio_test.cpp)
+
+  target_link_libraries(bym_audio_test
+    PRIVATE
+      bym)
+
+  target_compile_definitions(bym_audio_test
+    PRIVATE
+      YMGE_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+
+  bym_enable_warnings(bym_audio_test)
+
+  add_test(NAME bym_audio
+    COMMAND bym_audio_test)
 
   add_executable(bym_alloc_test
     tests/cpp/alloc_test.cpp)

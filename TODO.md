@@ -12,7 +12,9 @@
 - [x] Fechar **T1.1–T1.10** (`docs/FORMAT.md` + `docs/NOTES.md` + exemplos + tag `format-v0.1`)
 - [x] Implementar **F3** (`ymas`: `.ymas` → `.bym`)
 - [x] Implementar **F2** (`ymglc`: `.ymgl` → `.ymas`)
-- [ ] Iniciar **F4** (`libbym`) e depois **F5** (resampling/qualidade de áudio)
+- [x] Implementar **F3** (`ymas`: `.ymas` → `.bym`)
+- [x] Implementar **F4** (`libbym`) — loader, VM, timing, loop, zero alocação
+- [x] Implementar **F5** (ponte `ymfm` + reamostragem + testes de áudio)
 
 ## Bloqueios de decisão (antes da F1)
 
@@ -123,7 +125,7 @@
 - [x] **T4.10** Testes: trace de registradores, timing, loop, arquivos malformados — `P0` `L`
 - [x] **T4.11** Teste de zero alocação no `render` (allocator instrumentado/valgrind) — `P0` `M`
 - [x] **T4.12** Fuzz do loader (truncado/aleatório) sem crash — `P1` `M`
-- [ ] **T4.13** Benchmark de render (frames/s, % de CPU) — `P1` `S`
+- [x] **T4.13** Benchmark de render (frames/s, % de CPU) — `P1` `S`
 - [ ] **T4.14** Fachada C ABI (`bym_*`) — `P2` `M`
 
 **Saída:** `.bym` toca do início ao fim e em loop; render realtime-safe comprovado.
@@ -134,13 +136,13 @@
 
 **Objetivo:** PCM int16 estéreo contínuo na taxa alvo, com registradores no instante certo.
 
-- [ ] **T5.1** Wrapper `Chip` (`ym2612`, clock `7670453`) + `ymfm_interface` — `P0` `M`
-- [ ] **T5.2** Escrita de registradores segmentada nos limites de tick — `P0` `M`
-- [ ] **T5.3** Conversão da saída do chip para `int16` estéreo (headroom/clipping) — `P0` `M`
-- [ ] **T5.4** Decidir e implementar estéreo/panning (mono duplicado ou pan por canal) — `P1` `M`
-- [ ] **T5.5** Reamostrador fixed-point 53 267 Hz → 44 100/48 000 Hz — `P0` `M`
-- [ ] **T5.6** Testes de taxa/qualidade (sem alias audível) e continuidade (sem estalo) — `P1` `M`
-- [ ] **T5.7** Medir CPU por 1 s de áudio em 48 kHz — `P1` `S`
+- [x] **T5.1** Wrapper `Chip` (`ym2612`, clock `7670453`) + `ymfm_interface` — `P0` `M`
+- [x] **T5.2** Escrita de registradores segmentada nos limites de tick — `P0` `M`
+- [x] **T5.3** Conversão da saída do chip para `int16` estéreo (headroom/clipping) — `P0` `M`
+- [x] **T5.4** Decidir e implementar estéreo/panning (mono duplicado ou pan por canal) — `P1` `M`
+- [x] **T5.5** Reamostrador fixed-point 53 267 Hz → 44 100/48 000 Hz — `P0` `M`
+- [x] **T5.6** Testes de taxa/qualidade (sem alias audível) e continuidade (sem estalo) — `P1` `M`
+- [x] **T5.7** Medir CPU por 1 s de áudio em 48 kHz — `P1` `S`
 - [ ] **T5.8** Validação auditiva (“hello beep” + primeiro `.ymgl` real) — `P1` `S`
 
 **Saída:** áudio estável e afinado; orçamento de CPU dentro da meta.

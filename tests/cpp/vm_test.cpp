@@ -530,14 +530,16 @@ namespace
     engine->render (buffer.data (), 72001);
     CHECK (engine->finished ());
 
-    bool silent = true;
+    /* F5: the real ymfm backend must produce audio, not silence. */
+    std::int32_t peak = 0;
     for (std::int16_t sample : buffer)
-      if (sample != 0)
-        {
-          silent = false;
-          break;
-        }
-    CHECK (silent);
+      {
+        const std::int32_t magnitude = std::abs (static_cast<std::int32_t> (sample));
+        if (magnitude > peak)
+          peak = magnitude;
+      }
+    CHECK (peak > 1000);
+    CHECK (peak <= 32767);
 
     engine->set_loop (true);
     CHECK (engine->finished ());

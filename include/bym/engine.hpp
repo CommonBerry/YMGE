@@ -15,9 +15,8 @@ namespace bym
    * of the Engine. `create` may allocate; `render`, `reset`, `set_loop` and
    * `finished` must not allocate, lock or perform I/O.
    *
-   * The timeline/VM is complete in F4. The audio backend (ymfm + resampler)
-   * is wired in F5; until then `render` produces silence while still
-   * scheduling every register write at its exact sample. */
+   * The timeline/VM is complete and the ymfm backend renders the chip at its
+   * native 7 670 453 Hz clock, resampled internally to the requested rate. */
   class Engine
   {
   public:

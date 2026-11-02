@@ -1,0 +1,46 @@
+; six.ymas — pior caso de CPU: seis canais FM soando ao mesmo tempo
+; Usado pelo `bymbench` para medir o orçamento de áudio em 44,1/48 kHz.
+; Todos os canais sustentam a nota; o loop só mantém a reprodução viva.
+
+.format 1
+.bpm 120
+.ticks_per_beat 4
+.loop on
+.loop_point loop
+.channels 6
+
+.preset tone {
+  algo 0
+  fb 0
+  pan 3
+  op1 { dt 0, mul 1, tl 127, ar 31, d1r 0, d2r 0, sl 0, rr 15, ssg 0 }
+  op2 { dt 0, mul 1, tl 127, ar 31, d1r 0, d2r 0, sl 0, rr 15, ssg 0 }
+  op3 { dt 0, mul 1, tl 127, ar 31, d1r 0, d2r 0, sl 0, rr 15, ssg 0 }
+  op4 { dt 0, mul 1, tl   0, ar 31, d1r 0, d2r 0, sl 0, rr 15, ssg 0 }
+}
+
+.entry start
+
+start:
+  ch 1
+  ins tone
+  note C3
+  ch 2
+  ins tone
+  note E3
+  ch 3
+  ins tone
+  note G3
+  ch 4
+  ins tone
+  note C4
+  ch 5
+  ins tone
+  note E4
+  ch 6
+  ins tone
+  note G4
+
+loop:
+  wait 4
+  end
