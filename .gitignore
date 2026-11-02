@@ -1,0 +1,16 @@
+# CMake / builds
+/build/
+/cmake-build-*/
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+compile_commands.json
+Testing/
+
+# IDEs
+/.idea/
+/.vscode/
+*.swp
+
+# Áudio gerado por ferramentas
+*.wav

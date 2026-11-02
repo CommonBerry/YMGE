@@ -1,0 +1,65 @@
+; raw.ymas — exemplo técnico com loop, dois canais e escape hatch `reg`
+; O canal 1 toca uma nota longa; o canal 3 faz um pulso. O LFO é ligado
+; diretamente via registrador para demonstrar o caminho cru.
+
+.format 1
+.bpm 90
+.ticks_per_beat 2
+.loop on
+.loop_point loop
+.channels 3
+
+.preset pad {
+  algo 0
+  fb 0
+  pan 3
+  ams 0
+  pms 0
+  op1 { dt 0, mul 1, tl 127, ar 31, d1r 0, d2r 0, sl 0, rr 15, ssg 0 }
+  op2 { dt 0, mul 1, tl 127, ar 31, d1r 0, d2r 0, sl 0, rr 15, ssg 0 }
+  op3 { dt 0, mul 1, tl 127, ar 31, d1r 0, d2r 0, sl 0, rr 15, ssg 0 }
+  op4 { dt 0, mul 1, tl   0, ar 31, d1r 0, d2r 0, sl 0, rr 15, ssg 0 }
+}
+
+.preset pluck {
+  algo 0
+  fb 0
+  pan 3
+  op1 { dt 0, mul 1, tl 127, ar 31, d1r 0, d2r 0, sl 0, rr 15, ssg 0 }
+  op2 { dt 0, mul 1, tl 127, ar 31, d1r 0, d2r 0, sl 0, rr 15, ssg 0 }
+  op3 { dt 0, mul 1, tl 127, ar 31, d1r 0, d2r 0, sl 0, rr 15, ssg 0 }
+  op4 { dt 0, mul 1, tl   0, ar 31, d1r 0, d2r 0, sl 0, rr 15, ssg 0 }
+}
+
+.entry start
+
+start:
+  ; LFO ligado no banco baixo (registrador 0x22); pan L+R no canal 4
+  ; seria `reg 0x1B4, 0xC0`, mostrando o banco alto.
+  ch 1
+  ins pad
+  note C3
+  reg 0x022, 0x08
+  wait 8
+  rest
+  wait 8
+
+  ch 3
+  ins pluck
+  note C4
+  wait 2
+  rest
+  wait 2
+
+loop:
+  ch 3
+  ins pluck
+  note G4
+  wait 1
+  rest
+  wait 1
+  note C5
+  wait 1
+  rest
+  wait 1
+  end

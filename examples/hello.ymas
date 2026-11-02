@@ -1,0 +1,30 @@
+; hello.ymas — exemplo mínimo escrito à mão
+; Toca A4 duas vezes e exercita preset explícito, `wait` e `rest`.
+
+.format 1
+.bpm 120
+.ticks_per_beat 4
+.loop off
+.channels 1
+
+.preset lead {
+  algo 0
+  fb 0
+  pan 3
+  op1 { dt 0, mul 1, tl 127, ar 31, d1r 0, d2r 0, sl 0, rr 15, ssg 0 }
+  op2 { dt 0, mul 1, tl 127, ar 31, d1r 0, d2r 0, sl 0, rr 15, ssg 0 }
+  op3 { dt 0, mul 1, tl 127, ar 31, d1r 0, d2r 0, sl 0, rr 15, ssg 0 }
+  op4 { dt 0, mul 1, tl   0, ar 31, d1r 0, d2r 0, sl 0, rr 15, ssg 0 }
+}
+
+.entry start
+start:
+  ch 1
+  ins lead
+  note A4
+  wait 4
+  rest
+  wait 4
+  note A4
+  wait 4
+  end

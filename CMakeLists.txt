@@ -1,0 +1,90 @@
+cmake_minimum_required(VERSION 3.20)
+
+project(YMGE
+  VERSION 0.1.0
+  DESCRIPTION "YMGL / YMAS / BYM audio ecosystem"
+  LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+  set(CMAKE_BUILD_TYPE "Debug" CACHE STRING "Build type" FORCE)
+endif()
+
+option(YMGE_BUILD_TESTS "Build and register tests" ON)
+option(YMGE_WARNINGS_AS_ERRORS "Treat warnings as errors" OFF)
+
+function(bym_enable_warnings target)
+  if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(${target} PRIVATE -Wall -Wextra -Wpedantic)
+    if(YMGE_WARNINGS_AS_ERRORS)
+      target_compile_options(${target} PRIVATE -Werror)
+    endif()
+  endif()
+endfunction()
+
+# ---------------------------------------------------------------------------
+# Third-party: ymfm (vendored, pinned)
+# ---------------------------------------------------------------------------
+
+add_subdirectory(third_party/ymfm)
+
+# ---------------------------------------------------------------------------
+# libbym
+# ---------------------------------------------------------------------------
+
+add_library(bym STATIC
+  src/version.cpp)
+
+target_include_directories(bym
+  PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/include)
+
+target_compile_features(bym PUBLIC cxx_std_20)
+bym_enable_warnings(bym)
+
+# ---------------------------------------------------------------------------
+# Tools
+# ---------------------------------------------------------------------------
+
+add_executable(bymplay
+  tools/bymplay/main.cpp)
+
+target_link_libraries(bymplay
+  PRIVATE
+    bym
+    ymfm)
+
+bym_enable_warnings(bymplay)
+
+add_executable(bymdump
+  tools/bymdump/main.cpp)
+
+target_link_libraries(bymdump
+  PRIVATE
+    bym)
+
+bym_enable_warnings(bymdump)
+
+# ---------------------------------------------------------------------------
+# Tests
+# ---------------------------------------------------------------------------
+
+if(YMGE_BUILD_TESTS)
+  enable_testing()
+
+  add_test(NAME smoke_tone
+    COMMAND bymplay --tone
+            -o ${CMAKE_CURRENT_BINARY_DIR}/smoke_tone.wav
+            --seconds 1)
+
+  add_test(NAME smoke_tone_wav
+    COMMAND ${CMAKE_COMMAND}
+            -DWAV=${CMAKE_CURRENT_BINARY_DIR}/smoke_tone.wav
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/check_wav.cmake)
+
+  set_tests_properties(smoke_tone_wav PROPERTIES DEPENDS smoke_tone)
+endif()
