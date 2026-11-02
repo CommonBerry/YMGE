@@ -14,3 +14,7 @@ Testing/
 
 # Áudio gerado por ferramentas
 *.wav
+
+# Binários locais dos CLIs Go
+/compiler/ymas
+/compiler/ymglc

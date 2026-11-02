@@ -8,9 +8,10 @@
 ## Próximos 3 passos
 
 - [x] Executar **T0.1–T0.8** (repo + build + `ymfm` fazendo som)
-- [ ] Confirmar as decisões em aberto da seção 12 do `PLANO.md` (`.ymas`, estéreo, `reg`)
+- [x] Confirmar as decisões em aberto da seção 12 do `PLANO.md` (`.ymas`, estéreo, `reg`)
 - [x] Fechar **T1.1–T1.10** (`docs/FORMAT.md` + `docs/NOTES.md` + exemplos + tag `format-v0.1`)
-- [ ] Iniciar **F3** (`ymas`: `.ymas` → `.bym`) e depois **F2** (`ymglc`)
+- [x] Implementar **F3** (`ymas`: `.ymas` → `.bym`)
+- [ ] Iniciar **F2** (`ymglc`: `.ymgl` → `.ymas`) e depois **F4** (`libbym`)
 
 ## Bloqueios de decisão (antes da F1)
 
@@ -85,20 +86,20 @@
 
 **Objetivo:** assembly técnico vira bytecode válido, com labels, presets e round-trip.
 
-- [ ] **T3.1** `cmd/ymas`, flags `-o`, `--dump`, `--check`, `--version` — `P0` `S`
-- [ ] **T3.2** Lexer `.ymas`: comentários, strings, números dec/hex, labels, notas — `P0` `M`
-- [ ] **T3.3** Parser de diretivas, mnemônicos e blocos `.preset`/`opN` — `P0` `L`
-- [ ] **T3.4** Packing dos campos de preset → blob de 32 bytes — `P0` `M`
-- [ ] **T3.5** Duas passadas: calcular offsets de labels e do stream — `P0` `L`
-- [ ] **T3.6** Encoding de opcodes + header LE + tabela de presets + offsets — `P0` `L`
-- [ ] **T3.7** Validar `.entry`, `.loop_point`, `.channels`, nota/preset/wait — `P0` `M`
-- [ ] **T3.8** Implementar `reg` (escape hatch `0x0A`) — `P1` `S`
-- [ ] **T3.9** Erros com linha/coluna e exit codes distintos — `P1` `S`
-- [ ] **T3.10** Pacote interno `bym` como **fonte única** do encoding (usado por `ymas` e `ymglc --bym`) — `P0` `M`
-- [ ] **T3.11** Testes unitários table-driven (lexer/parser/assembler) — `P0` `L`
-- [ ] **T3.12** Goldens `.ymas` → `.bym` byte-a-byte — `P0` `M`
-- [ ] **T3.13** Determinismo e rejeição clara de entradas inválidas — `P0` `S`
-- [ ] **T3.14** Testar `ins` por nome e por ID; presets duplicados — `P1` `S`
+- [x] **T3.1** `cmd/ymas`, flags `-o`, `--dump`, `--check`, `--version` — `P0` `S`
+- [x] **T3.2** Lexer `.ymas`: comentários, strings, números dec/hex, labels, notas — `P0` `M`
+- [x] **T3.3** Parser de diretivas, mnemônicos e blocos `.preset`/`opN` — `P0` `L`
+- [x] **T3.4** Packing dos campos de preset → blob de 32 bytes — `P0` `M`
+- [x] **T3.5** Duas passadas: calcular offsets de labels e do stream — `P0` `L`
+- [x] **T3.6** Encoding de opcodes + header LE + tabela de presets + offsets — `P0` `L`
+- [x] **T3.7** Validar `.entry`, `.loop_point`, `.channels`, nota/preset/wait — `P0` `M`
+- [x] **T3.8** Implementar `reg` (escape hatch `0x0A`) — `P1` `S`
+- [x] **T3.9** Erros com linha/coluna e exit codes distintos — `P1` `S`
+- [x] **T3.10** Pacote interno `bym` como **fonte única** do encoding (usado por `ymas` e `ymglc --bym`) — `P0` `M`
+- [x] **T3.11** Testes unitários table-driven (lexer/parser/assembler) — `P0` `L`
+- [x] **T3.12** Goldens `.ymas` → `.bym` byte-a-byte — `P0` `M`
+- [x] **T3.13** Determinismo e rejeição clara de entradas inválidas — `P0` `S`
+- [x] **T3.14** Testar `ins` por nome e por ID; presets duplicados — `P1` `S`
 - [ ] **T3.15** Implementar `.db` (bytes crus) como escape hatch — `P2` `S`
 
 **Saída:** `ymas demo.ymas -o demo.bym` funciona; goldens e round-trip verdes.
