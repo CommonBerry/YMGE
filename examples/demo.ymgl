@@ -1,0 +1,29 @@
+// demo.ymgl — exemplo oficial do frontend de alto nível.
+// Compile com: ymglc --bym examples/demo.ymgl -o /tmp/demo.bym
+
+metadata {
+  title: "Demo"
+  bpm: 140
+  ticks_per_beat: 4
+  loop: true
+}
+
+instruments {
+  bass: { style: "heavy_bass" }
+  lead: { style: "bright_lead" }
+  kick: { style: "kick" }
+}
+
+track main {
+  ch1 { instrument: bass, notes: "C2 - - - G1 - - - | A#1 - - - C2 - - -" }
+  ch2 { instrument: lead, notes: "C4 . E4 . G4 - - - | F4 . A4 . C5 - - -" }
+}
+
+track drums {
+  ch6 { instrument: kick, notes: "C2 . . . C2 . . . | C2 . . . C2 . . ." }
+}
+
+play {
+  run: main
+  loop: drums
+}

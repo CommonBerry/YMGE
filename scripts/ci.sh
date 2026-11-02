@@ -11,7 +11,7 @@ BUILD_TYPE=${BUILD_TYPE:-Release}
 cd "$ROOT"
 
 if [ -d compiler ]; then
-  (cd compiler && go build ./... && go test ./...)
+  (cd compiler && go build ./... && go vet ./... && go test ./...)
 fi
 
 cmake -S "$ROOT" -B "$BUILD_DIR" -G Ninja \

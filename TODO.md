@@ -11,7 +11,8 @@
 - [x] Confirmar as decisões em aberto da seção 12 do `PLANO.md` (`.ymas`, estéreo, `reg`)
 - [x] Fechar **T1.1–T1.10** (`docs/FORMAT.md` + `docs/NOTES.md` + exemplos + tag `format-v0.1`)
 - [x] Implementar **F3** (`ymas`: `.ymas` → `.bym`)
-- [ ] Iniciar **F2** (`ymglc`: `.ymgl` → `.ymas`) e depois **F4** (`libbym`)
+- [x] Implementar **F2** (`ymglc`: `.ymgl` → `.ymas`)
+- [ ] Iniciar **F4** (`libbym`) e depois **F5** (resampling/qualidade de áudio)
 
 ## Bloqueios de decisão (antes da F1)
 
@@ -63,20 +64,20 @@
 
 **Objetivo:** linguagem amigável vira assembly legível, determinístico e com bons erros.
 
-- [ ] **T2.1** `compiler/go.mod`, `cmd/ymglc`, flags `-o`, `--bym`, `--check`, `--dump` — `P0` `S`
-- [ ] **T2.2** Lexer `.ymgl`: tokens, strings, números, notas, comentários, linha/coluna — `P0` `M`
-- [ ] **T2.3** AST + parser de `metadata`, `instruments`, `track <nome>`, `play` — `P0` `L`
-- [ ] **T2.4** Validação semântica: referências, canais 1–6, instrumentos, BPM, timelines — `P0` `M`
-- [ ] **T2.5** Expansão de timelines em eventos por canal (nota/pausa/sustain/barra) — `P0` `M`
-- [ ] **T2.6** Merge de canais/trilhas por tick + compressão em waits — `P0` `L`
-- [ ] **T2.7** Resolver `style` → preset explícito (bloco `.preset` com valores crus) — `P0` `M`
-- [ ] **T2.8** Emissor `.ymas`: diretivas, labels, `ch/ins/note/rest/wait/end`, comentários — `P0` `L`
-- [ ] **T2.9** Conveniência `--bym`: chamar o assembler in-process (depende de T3.10) — `P1` `M`
-- [ ] **T2.10** Erros com linha/coluna e exit codes distintos — `P1` `S`
-- [ ] **T2.11** Testes unitários table-driven (lexer/parser/sema/emit) — `P0` `L`
-- [ ] **T2.12** Goldens `.ymgl` → `.ymas` (diff textual) — `P0` `M`
-- [ ] **T2.13** Garantir determinismo (ordem de mapas, sem timestamps) — `P1` `S`
-- [ ] **T2.14** Garantir que todo `.ymas` emitido monta sem edição manual — `P0` `M`
+- [x] **T2.1** `compiler/go.mod`, `cmd/ymglc`, flags `-o`, `--bym`, `--check`, `--dump` — `P0` `S`
+- [x] **T2.2** Lexer `.ymgl`: tokens, strings, números, notas, comentários, linha/coluna — `P0` `M`
+- [x] **T2.3** AST + parser de `metadata`, `instruments`, `track <nome>`, `play` — `P0` `L`
+- [x] **T2.4** Validação semântica: referências, canais 1–6, instrumentos, BPM, timelines — `P0` `M`
+- [x] **T2.5** Expansão de timelines em eventos por canal (nota/pausa/sustain/barra) — `P0` `M`
+- [x] **T2.6** Merge de canais/trilhas por tick + compressão em waits — `P0` `L`
+- [x] **T2.7** Resolver `style` → preset explícito (bloco `.preset` com valores crus) — `P0` `M`
+- [x] **T2.8** Emissor `.ymas`: diretivas, labels, `ch/ins/note/rest/wait/end`, comentários — `P0` `L`
+- [x] **T2.9** Conveniência `--bym`: chamar o assembler in-process (depende de T3.10) — `P1` `M`
+- [x] **T2.10** Erros com linha/coluna e exit codes distintos — `P1` `S`
+- [x] **T2.11** Testes unitários table-driven (lexer/parser/sema/emit) — `P0` `L`
+- [x] **T2.12** Goldens `.ymgl` → `.ymas` (diff textual) — `P0` `M`
+- [x] **T2.13** Garantir determinismo (ordem de mapas, sem timestamps) — `P1` `S`
+- [x] **T2.14** Garantir que todo `.ymas` emitido monta sem edição manual — `P0` `M`
 
 **Saída:** `ymglc examples/demo.ymgl -o demo.ymas` funciona; goldens verdes.
 
