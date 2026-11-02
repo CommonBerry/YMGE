@@ -37,6 +37,7 @@ add_subdirectory(third_party/ymfm)
 # ---------------------------------------------------------------------------
 
 add_library(bym STATIC
+  src/format.cpp
   src/version.cpp)
 
 target_include_directories(bym
@@ -75,6 +76,22 @@ bym_enable_warnings(bymdump)
 
 if(YMGE_BUILD_TESTS)
   enable_testing()
+
+  add_executable(bym_loader_test
+    tests/cpp/loader_test.cpp)
+
+  target_link_libraries(bym_loader_test
+    PRIVATE
+      bym)
+
+  target_compile_definitions(bym_loader_test
+    PRIVATE
+      YMGE_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+
+  bym_enable_warnings(bym_loader_test)
+
+  add_test(NAME bym_loader
+    COMMAND bym_loader_test)
 
   add_test(NAME smoke_tone
     COMMAND bymplay --tone

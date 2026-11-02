@@ -111,8 +111,8 @@
 
 **Objetivo:** carregar, validar e executar `.bym` com timing correto e zero alocação no render.
 
-- [ ] **T4.1** Headers públicos `include/bym/{format,engine,notes}.hpp` — `P0` `S`
-- [ ] **T4.2** Loader/validador: magic, versão, bounds, offsets, `file_size`, opcodes — `P0` `M`
+- [x] **T4.1** Headers públicos `include/bym/{format,engine,notes}.hpp` — `P0` `S`
+- [x] **T4.2** Loader/validador: magic, versão, bounds, offsets, `file_size`, opcodes — `P0` `M`
 - [ ] **T4.3** VM: PC, canal ativo, preset ativo, volume, rest, wait, loop, EOF — `P0` `L`
 - [ ] **T4.4** Relógio 32.32: ticks → amostras sem drift, loop sem resetar tempo — `P0` `M`
 - [ ] **T4.5** LUT `constexpr` nota → `(block, fnum)` + key-on/key-off — `P0` `M`
