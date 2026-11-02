@@ -20,6 +20,7 @@ namespace
   struct Options
   {
     std::string input;
+    std::string wav;
     std::uint32_t rate = kDefaultRate;
     double seconds = 1.0;
     std::uint32_t repeat = 5;
@@ -37,6 +38,7 @@ namespace
     std::printf ("      --rate N        output sample rate (default: 48000)\n");
     std::printf ("      --seconds N     audio per run in seconds (default: 1)\n");
     std::printf ("      --repeat N      number of timed runs (default: 5)\n");
+    std::printf ("      --wav FILE      also render one pass to a stereo WAV\n");
     std::printf ("      --loop          force looping playback\n");
     std::printf ("  -h, --help          show this help\n");
     std::printf ("      --version       show version\n");
@@ -98,6 +100,15 @@ namespace
           }
         else if (arg == "--loop")
           options.loop = true;
+        else if (arg == "--wav")
+          {
+            if (i + 1 >= argc)
+              {
+                std::fprintf (stderr, "--wav requires a value\n");
+                return false;
+              }
+            options.wav = argv[++i];
+          }
         else if (arg == "-h" || arg == "--help")
           options.help = true;
         else if (arg == "--version")
@@ -129,6 +140,91 @@ namespace
     return std::vector<std::uint8_t> (
       std::istreambuf_iterator<char> (input),
       std::istreambuf_iterator<char> ());
+  }
+
+  void
+  write_u16 (std::ofstream &out, std::uint16_t value)
+  {
+    const char bytes[2] = {
+      static_cast<char> (value & 0xff),
+      static_cast<char> ((value >> 8) & 0xff)
+    };
+    out.write (bytes, 2);
+  }
+
+  void
+  write_u32 (std::ofstream &out, std::uint32_t value)
+  {
+    const char bytes[4] = {
+      static_cast<char> (value & 0xff),
+      static_cast<char> ((value >> 8) & 0xff),
+      static_cast<char> ((value >> 16) & 0xff),
+      static_cast<char> ((value >> 24) & 0xff)
+    };
+    out.write (bytes, 4);
+  }
+
+  bool
+  write_wav_header (std::ofstream &out, std::uint32_t rate,
+                    std::uint32_t data_bytes)
+  {
+    out.write ("RIFF", 4);
+    write_u32 (out, 36 + data_bytes);
+    out.write ("WAVE", 4);
+    out.write ("fmt ", 4);
+    write_u32 (out, 16);
+    write_u16 (out, 1);            /* PCM */
+    write_u16 (out, 2);            /* stereo */
+    write_u32 (out, rate);
+    write_u32 (out, rate * 4);     /* byte rate */
+    write_u16 (out, 4);            /* block align */
+    write_u16 (out, 16);           /* bits per sample */
+    out.write ("data", 4);
+    write_u32 (out, data_bytes);
+    return out.good ();
+  }
+
+  bool
+  write_wav (bym::Engine &engine, const std::string &path,
+             std::uint32_t rate, std::uint64_t frames)
+  {
+    const std::uint64_t data_bytes = frames * 4;
+    if (data_bytes > 0xFFFFFFFFULL)
+      {
+        std::fprintf (stderr, "WAV too large (%.1f MiB)\n",
+                      static_cast<double> (data_bytes) / (1024.0 * 1024.0));
+        return false;
+      }
+
+    std::ofstream out (path, std::ios::binary);
+    if (!out)
+      {
+        std::fprintf (stderr, "cannot open '%s'\n", path.c_str ());
+        return false;
+      }
+
+    if (!write_wav_header (out, rate,
+                           static_cast<std::uint32_t> (data_bytes)))
+      return false;
+
+    std::vector<std::int16_t> buffer (2 * std::size_t (kBlockFrames), 0);
+    engine.reset ();
+
+    std::uint64_t done = 0;
+    while (done < frames)
+      {
+        const std::uint32_t chunk = static_cast<std::uint32_t> (
+          std::min<std::uint64_t> (kBlockFrames, frames - done));
+        engine.render (buffer.data (), chunk);
+
+        for (std::uint32_t i = 0; i < 2 * chunk; ++i)
+          write_u16 (out, static_cast<std::uint16_t> (buffer[i]));
+
+        done += chunk;
+      }
+
+    out.flush ();
+    return out.good ();
   }
 
   bool
@@ -237,6 +333,18 @@ namespace
     std::printf ("  frames/s: %.0f\n",
                  static_cast<double> (frames_per_run) * options.repeat /
                  total_seconds);
+
+    if (!options.wav.empty ())
+      {
+        if (!write_wav (*engine, options.wav, options.rate, frames_per_run))
+          {
+            std::fprintf (stderr, "error writing '%s'\n",
+                          options.wav.c_str ());
+            return false;
+          }
+        std::printf ("  wav: %s (%llu frames)\n", options.wav.c_str (),
+                     static_cast<unsigned long long> (frames_per_run));
+      }
 
     return true;
   }
