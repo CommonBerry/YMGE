@@ -354,6 +354,8 @@ offset file_size              fim
    - com loop: faz key-off em todos os canais e salta para `loop_offset`;
    - sem loop: faz key-off em todos os canais e marca `finished`.
 5. O relógio é absoluto (32.32) e **não** reinicia no loop, evitando drift.
+   A implementação pode usar resto racional exato (matematicamente equivalente
+   e sem arredondamento cumulativo).
 
 ### 4.5 Validação obrigatória no loader
 
@@ -399,7 +401,8 @@ registrador base. O preset é aplicado por `ins`, sem key-on/key-off.
 - `note`/`rest` custam 0 ticks; `wait N` custa N ticks.
 - O `.ymgl` funde os canais por tick e comprime intervalos vazios em `wait`.
 - O `.ymas` é explícito: cada `wait` é escrito pelo autor ou pelo `ymglc`.
-- O relógio usa acumulador 32.32; ticks fracionários não geram drift.
+- O relógio usa acumulador 32.32 (ou resto racional exato); ticks fracionários
+  não geram drift.
 - Loop não reinicia o relógio: só reposiciona o PC.
 
 ### 6.1 Exemplo de timeline → bytecode

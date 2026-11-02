@@ -37,8 +37,10 @@ add_subdirectory(third_party/ymfm)
 # ---------------------------------------------------------------------------
 
 add_library(bym STATIC
+  src/engine.cpp
   src/format.cpp
-  src/version.cpp)
+  src/version.cpp
+  src/vm.cpp)
 
 target_include_directories(bym
   PUBLIC
@@ -92,6 +94,58 @@ if(YMGE_BUILD_TESTS)
 
   add_test(NAME bym_loader
     COMMAND bym_loader_test)
+
+  add_executable(bym_vm_test
+    tests/cpp/vm_test.cpp)
+
+  target_link_libraries(bym_vm_test
+    PRIVATE
+      bym)
+
+  target_include_directories(bym_vm_test
+    PRIVATE
+      ${CMAKE_CURRENT_SOURCE_DIR}/src)
+
+  target_compile_definitions(bym_vm_test
+    PRIVATE
+      YMGE_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+
+  bym_enable_warnings(bym_vm_test)
+
+  add_test(NAME bym_vm
+    COMMAND bym_vm_test)
+
+  add_executable(bym_alloc_test
+    tests/cpp/alloc_test.cpp)
+
+  target_link_libraries(bym_alloc_test
+    PRIVATE
+      bym)
+
+  target_compile_definitions(bym_alloc_test
+    PRIVATE
+      YMGE_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+
+  bym_enable_warnings(bym_alloc_test)
+
+  add_test(NAME bym_alloc
+    COMMAND bym_alloc_test)
+
+  add_executable(bym_fuzz_test
+    tests/cpp/fuzz_test.cpp)
+
+  target_link_libraries(bym_fuzz_test
+    PRIVATE
+      bym)
+
+  target_compile_definitions(bym_fuzz_test
+    PRIVATE
+      YMGE_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+
+  bym_enable_warnings(bym_fuzz_test)
+
+  add_test(NAME bym_fuzz
+    COMMAND bym_fuzz_test)
 
   add_test(NAME smoke_tone
     COMMAND bymplay --tone

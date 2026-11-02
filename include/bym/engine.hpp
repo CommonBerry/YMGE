@@ -13,7 +13,11 @@ namespace bym
    *
    * The input buffer must remain alive and immutable for the entire lifetime
    * of the Engine. `create` may allocate; `render`, `reset`, `set_loop` and
-   * `finished` must not allocate, lock or perform I/O. */
+   * `finished` must not allocate, lock or perform I/O.
+   *
+   * The timeline/VM is complete in F4. The audio backend (ymfm + resampler)
+   * is wired in F5; until then `render` produces silence while still
+   * scheduling every register write at its exact sample. */
   class Engine
   {
   public:

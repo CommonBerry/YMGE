@@ -113,16 +113,16 @@
 
 - [x] **T4.1** Headers públicos `include/bym/{format,engine,notes}.hpp` — `P0` `S`
 - [x] **T4.2** Loader/validador: magic, versão, bounds, offsets, `file_size`, opcodes — `P0` `M`
-- [ ] **T4.3** VM: PC, canal ativo, preset ativo, volume, rest, wait, loop, EOF — `P0` `L`
-- [ ] **T4.4** Relógio 32.32: ticks → amostras sem drift, loop sem resetar tempo — `P0` `M`
-- [ ] **T4.5** LUT `constexpr` nota → `(block, fnum)` + key-on/key-off — `P0` `M`
-- [ ] **T4.6** Aplicação de preset com offset de canal (`0x00`/`0x100`) — `P0` `M`
-- [ ] **T4.7** Volume/atenuação nos operadores portadores (máscara por algoritmo) — `P0` `M`
-- [ ] **T4.8** Suporte ao opcode `0x0A` (raw register write) — `P1` `S`
-- [ ] **T4.9** `Engine`: `create/reset/render/set_loop/finished`, buffers pré-alocados — `P0` `L`
-- [ ] **T4.10** Testes: trace de registradores, timing, loop, arquivos malformados — `P0` `L`
-- [ ] **T4.11** Teste de zero alocação no `render` (allocator instrumentado/valgrind) — `P0` `M`
-- [ ] **T4.12** Fuzz do loader (truncado/aleatório) sem crash — `P1` `M`
+- [x] **T4.3** VM: PC, canal ativo, preset ativo, volume, rest, wait, loop, EOF — `P0` `L`
+- [x] **T4.4** Relógio 32.32: ticks → amostras sem drift, loop sem resetar tempo — `P0` `M`
+- [x] **T4.5** LUT `constexpr` nota → `(block, fnum)` + key-on/key-off — `P0` `M`
+- [x] **T4.6** Aplicação de preset com offset de canal (`0x00`/`0x100`) — `P0` `M`
+- [x] **T4.7** Volume/atenuação nos operadores portadores (máscara por algoritmo) — `P0` `M`
+- [x] **T4.8** Suporte ao opcode `0x0A` (raw register write) — `P1` `S`
+- [x] **T4.9** `Engine`: `create/reset/render/set_loop/finished`, buffers pré-alocados — `P0` `L`
+- [x] **T4.10** Testes: trace de registradores, timing, loop, arquivos malformados — `P0` `L`
+- [x] **T4.11** Teste de zero alocação no `render` (allocator instrumentado/valgrind) — `P0` `M`
+- [x] **T4.12** Fuzz do loader (truncado/aleatório) sem crash — `P1` `M`
 - [ ] **T4.13** Benchmark de render (frames/s, % de CPU) — `P1` `S`
 - [ ] **T4.14** Fachada C ABI (`bym_*`) — `P2` `M`
 

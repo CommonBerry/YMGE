@@ -88,3 +88,41 @@ real de 6 canais, não em um único tom.
 
 A LUT canônica de 80 notas (`C0`–`G6`) da F1 vai gerar `(block, fnum)` por
 fórmula inteira, escolhendo o maior `fnum ≤ 2047` para melhor resolução.
+
+## 7. Runtime `libbym` (F4)
+
+O loader (`src/format.cpp`) valida o `.bym` sem alocar e devolve uma
+`FileView` não proprietária. A `Engine` só aceita arquivos validados; o buffer
+do arquivo precisa sobreviver à instância.
+
+A VM (`src/vm.cpp`) executa as instruções de tempo zero até um `wait` ou `end`:
+
+- `ch` só troca o canal ativo; preset e atenuação são estado por canal;
+- `ins` grava os 28 registradores de operador e os dois registradores de canal
+  (`0xB0`/`0xB4`), somando a atenuação apenas nos portadores do algoritmo;
+- `vol` reescreve o `TL` dos portadores do preset ativo;
+- `note` escreve `0xA4` (latch), `0xA0` (aplica) e o key-on em `0x28`;
+- `rest` faz key-off do canal ativo;
+- `reg` passa o registrador lógico de 16 bits direto para o sink.
+
+### 7.1 Relógio sem drift
+
+`tick = 60 / (bpm × ticks_per_beat)`. Para evitar erro acumulado, o Player
+carrega o resto racional da divisão:
+
+```
+samples_per_tick = sample_rate × 60 / (bpm × ticks_per_beat)
+```
+
+A cada `wait N`, o resto anterior é somado a `N × numerador` e dividido pelo
+denominador. O quociente avança a posição absoluta em amostras e o resto fica
+para o próximo tick. Não há arredondamento cumulativo nem reset de tempo no
+loop: o relógio só reposiciona o PC. O render segmenta a geração de áudio nos
+limites exatos de cada evento.
+
+### 7.2 Backend de áudio
+
+Na F4 o `AudioSource` da `Engine` é um preenchimento de silêncio; a escrita de
+registradores já ocorre na amostra exata. A F5 substitui esse source pelo
+`ymfm` (clock `7 670 453` Hz) e adiciona o reamostrador para 44,1/48 kHz.
+
