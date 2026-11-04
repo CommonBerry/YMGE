@@ -1,52 +1,52 @@
-# QUICKSTART — do texto ao áudio
+# QUICKSTART — from text to audio
 
-Este guia mostra o ciclo completo **escrever → compilar → montar → ouvir →
-depurar** em uma máquina limpa, pelos dois caminhos de autoria:
+This guide shows the complete **write → compile → assemble → listen → debug**
+cycle on a clean machine, through both authoring paths:
 
 ```
-.ymgl ──ymglc──► .ymas ──ymas──► .bym ──libbym/bymplay──► alto-falante ou WAV
+.ymgl ──ymglc──► .ymas ──ymas──► .bym ──libbym/bymplay──► speaker or WAV
                      ▲
                      └──────── bymdump ──────── .bym
 ```
 
-O contrato com o runtime é sempre o `.bym`. Quem quer controle total escreve
-`.ymas` diretamente e pula o `ymglc`.
+The contract with the runtime is always `.bym`. Anyone who wants full control
+writes `.ymas` directly and skips `ymglc`.
 
 ---
 
-## 1. Requisitos
+## 1. Requirements
 
-- CMake ≥ 3.20 e compilador C++20 (GCC ou Clang)
-- Go ≥ 1.22 (para `ymglc`, `ymas` e `bymdump`)
-- ALSA (`libasound2-dev`) para tocar ao vivo; sem ela, use `--wav`
+- CMake ≥ 3.20 and a C++20 compiler (GCC or Clang)
+- Go ≥ 1.22 (for `ymglc`, `ymas` and `bymdump`)
+- ALSA (`libasound2-dev`) for live playback; without it, use `--wav`
 
-Opcional: Ninja (`-G Ninja`) para builds mais rápidos.
+Optional: Ninja (`-G Ninja`) for faster builds.
 
 ---
 
-## 2. Build em um comando
+## 2. Build in one command
 
 ```sh
 ./scripts/build.sh
 ```
 
-O script compila as ferramentas Go e o runtime C++ no diretório `build/`:
+The script builds the Go tools and the C++ runtime into the `build/` directory:
 
 ```
-build/ymglc     .ymgl -> .ymas (e .bym com --bym)
+build/ymglc     .ymgl -> .ymas (and .bym with --bym)
 build/ymas      .ymas -> .bym
-build/bymdump   .bym  -> .ymas legível
-build/bymplay   toca .bym ao vivo ou gera WAV
-build/bymbench  mede CPU e gera WAV
-build/libbym.a  runtime para embutir no jogo
+build/bymdump   .bym  -> readable .ymas
+build/bymplay   plays .bym live or generates WAV
+build/bymbench  measures CPU and generates WAV
+build/libbym.a  runtime to embed in the game
 ```
 
-Variáveis úteis: `BUILD_DIR` (padrão `build/`) e `BUILD_TYPE` (padrão
+Useful variables: `BUILD_DIR` (default `build/`) and `BUILD_TYPE` (default
 `Release`).
 
-### Pacote SDK
+### SDK package
 
-Para distribuir o runtime e as ferramentas sem o código-fonte:
+To distribute the runtime and tools without the source code:
 
 ```sh
 ./scripts/package.sh
@@ -55,30 +55,28 @@ Para distribuir o runtime e as ferramentas sem o código-fonte:
 
 The archive is relocatable and contains `bin/`, `lib/libbym.a`,
 `lib/libymfm.a`, `include/bym/`, `examples/`, `docs/`, `README.md`,
-`CHANGELOG.md`, `VERSION`, `LICENSE`, `LICENSE-THE-XENONS-RUINS.md` e
-`LICENSE-ymfm.txt`.
-Um projeto externo compila com:
+`CHANGELOG.md`, `VERSION`, `LICENSE`, `LICENSE-THE-XENONS-RUINS.md` and
+`LICENSE-ymfm.txt`. An external project builds with:
 
 ```sh
-c++ -std=c++20 -I/pacote/include jogo.cpp \
-    -L/pacote/lib -lbym -lymfm -o jogo
+c++ -std=c++20 -I/package/include game.cpp \
+    -L/package/lib -lbym -lymfm -o game
 ```
 
-O script empacota a plataforma atual (rode-o em Linux, macOS e Windows para
-gerar cada arquivo). Os binários Go também podem ser cross-compilados
-separadamente com `GOOS`/`GOARCH`; o runtime C++ precisa ser compilado
-nativamente. A matriz de plataformas e o checklist completo estão em
-[`RELEASE.md`](RELEASE.md).
+The script packages the current platform (run it on Linux, macOS and Windows to
+generate each archive). The Go binaries can also be cross-compiled separately
+with `GOOS`/`GOARCH`; the C++ runtime must be built natively. The platform
+matrix and the full checklist are in [`RELEASE.md`](RELEASE.md).
 
 ---
 
-## 3. Caminho A — música em `.ymgl`
+## 3. Path A — music in `.ymgl`
 
-Crie `minha-musica.ymgl`:
+Create `my-song.ymgl`:
 
 ```yaml
 metadata {
-  title: "Minha Música"
+  title: "My Song"
   bpm: 140
   ticks_per_beat: 4
   loop: true
@@ -99,47 +97,47 @@ play {
 }
 ```
 
-Valide, compile e ouça:
+Validate, compile and listen:
 
 ```sh
-./build/ymglc --check minha-musica.ymgl
-./build/ymglc --bym minha-musica.ymgl -o minha-musica.bym
+./build/ymglc --check my-song.ymgl
+./build/ymglc --bym my-song.ymgl -o my-song.bym
 
-# Ao vivo (Ctrl+C para parar; arquivos com loop tocam para sempre)
-./build/bymplay minha-musica.bym
+# Live (Ctrl+C to stop; files with a loop play forever)
+./build/bymplay my-song.bym
 
-# Ou renderize para WAV
-./build/bymplay --wav minha-musica.wav minha-musica.bym
+# Or render to WAV
+./build/bymplay --wav my-song.wav my-song.bym
 ```
 
-`--wav` sem `--seconds` renderiza **uma passagem** do início ao fim, mesmo que
-o arquivo tenha flag de loop. Para renderizar um trecho em loop:
+`--wav` without `--seconds` renders **one pass** from start to end, even if the
+file has the loop flag. To render a looping excerpt:
 
 ```sh
-./build/bymplay --wav trecho.wav --seconds 30 --loop minha-musica.bym
+./build/bymplay --wav excerpt.wav --seconds 30 --loop my-song.bym
 ```
 
-Para inspecionar o `.ymas` gerado:
+To inspect the generated `.ymas`:
 
 ```sh
-./build/ymglc minha-musica.ymgl --dump | less
+./build/ymglc my-song.ymgl --dump | less
 ```
 
-### Script de render
+### Render script
 
 ```sh
-./scripts/render.sh minha-musica.ymgl
-# gera sandbox/out/minha-musica.bym e sandbox/out/minha-musica.wav
+./scripts/render.sh my-song.ymgl
+# generates sandbox/out/my-song.bym and sandbox/out/my-song.wav
 
-./scripts/render.sh --seconds 60 --loop -o /tmp/trecho.wav minha-musica.ymgl
+./scripts/render.sh --seconds 60 --loop -o /tmp/excerpt.wav my-song.ymgl
 ```
 
 ---
 
-## 4. Caminho B — música em `.ymas`
+## 4. Path B — music in `.ymas`
 
-O `.ymas` é autossuficiente: presets explícitos, labels e esperas em ticks.
-Crie `minha-musica.ymas`:
+`.ymas` is self-contained: explicit presets, labels and waits in ticks. Create
+`my-song.ymas`:
 
 ```ymas
 .format 1
@@ -176,80 +174,80 @@ start:
   end
 ```
 
-Valide, monte e toque:
+Validate, assemble and play:
 
 ```sh
-./build/ymas --check minha-musica.ymas
-./build/ymas minha-musica.ymas -o minha-musica.bym
-./build/bymplay minha-musica.bym
+./build/ymas --check my-song.ymas
+./build/ymas my-song.ymas -o my-song.bym
+./build/bymplay my-song.bym
 ```
 
-Lembre da semântica temporal: `note` e `rest` custam **0 ticks**; todo avanço
-é explícito com `wait N` (1–126). O contrato completo está em
+Remember the time semantics: `note` and `rest` cost **0 ticks**; all advancement
+is explicit with `wait N` (1–126). The complete contract is in
 [`FORMAT.md`](FORMAT.md).
 
 ---
 
-## 5. Depurar com `bymdump` e round-trip
+## 5. Debugging with `bymdump` and round-trip
 
-`bymdump` reconstrói um `.ymas` legível a partir do bytecode. É a forma mais
-direta de ver o que o compilador realmente emitiu:
+`bymdump` reconstructs a readable `.ymas` from the bytecode. It is the most
+direct way to see what the compiler actually emitted:
 
 ```sh
-./build/bymdump minha-musica.bym | less
+./build/bymdump my-song.bym | less
 
-# Salvar e remontar
-./build/bymdump minha-musica.bym -o /tmp/volta.ymas
-./build/ymas /tmp/volta.ymas -o /tmp/volta.bym
-cmp minha-musica.bym /tmp/volta.bym && echo "round-trip idêntico"
+# Save and reassemble
+./build/bymdump my-song.bym -o /tmp/back.ymas
+./build/ymas /tmp/back.ymas -o /tmp/back.bym
+cmp my-song.bym /tmp/back.bym && echo "identical round-trip"
 ```
 
-O round-trip `.bym → .ymas → .bym` é byte-idêntico para todos os exemplos do
-repositório e é coberto por teste automatizado (`go test ./...`).
+The `.bym → .ymas → .bym` round-trip is byte-identical for every example in the
+repository and is covered by an automated test (`go test ./...`).
 
-O `bymdump` também aceita `--check` para validar o cabeçalho e o stream sem
-gerar texto.
+`bymdump` also accepts `--check` to validate the header and the stream without
+generating text.
 
 ---
 
-## 6. Testes e CI local
+## 6. Tests and local CI
 
 ```sh
-./scripts/test.sh       # build + go test + ctest + valida exemplos
-./scripts/ci.sh         # build com -Werror, -race e ASan/UBSan
-./scripts/fuzz.sh       # fuzz dos parsers .ymgl/.ymas e do loader .bym
-./scripts/sanitize.sh   # AddressSanitizer + UBSan isolados
-./scripts/package.sh    # gera o pacote SDK em dist/
+./scripts/test.sh       # build + go test + ctest + validate examples
+./scripts/ci.sh         # build with -Werror, -race and ASan/UBSan
+./scripts/fuzz.sh       # fuzz the .ymgl/.ymas parsers and the .bym loader
+./scripts/sanitize.sh   # standalone AddressSanitizer + UBSan
+./scripts/package.sh    # generate the SDK package in dist/
 
-# Atalhos individuais
+# Individual shortcuts
 ctest --test-dir build --output-on-failure
 (cd compiler && go test ./...)
 ./build/bymplay --tone -o /tmp/tone.wav --seconds 1
 ```
 
-Os goldens de `tests/golden` cobrem a cadeia inteira: o Go compara os bytes
-`.ymgl → .ymas → .bym` e o `bym_golden_test` compara o hash FNV-1a do PCM
-renderizado. Depois de uma mudança intencional de formato ou áudio, regenere-os
-com `./scripts/update-goldens.sh` e revise o diff.
+The `tests/golden` goldens cover the whole chain: Go compares the
+`.ymgl → .ymas → .bym` bytes and `bym_golden_test` compares the FNV-1a hash of
+the rendered PCM. After an intentional format or audio change, regenerate them
+with `./scripts/update-goldens.sh` and review the diff.
 
 ---
 
-## 7. Problemas comuns
+## 7. Common problems
 
-| Sintoma | Causa / solução |
+| Symptom | Cause / solution |
 |---|---|
-| `bymplay` diz que foi compilado sem ALSA | instale `libasound2-dev` e recompile; ou use `--wav` |
-| `--loop with --wav requires --seconds N` | loop offline precisa de duração explícita |
-| WAV de um arquivo com loop termina cedo | comportamento padrão: uma passagem; use `--seconds … --loop` |
-| `note` sem som | confira `ch` e `ins` antes da nota e o `tl` dos operadores carregadores |
-| `E_PRESET` ao montar | todos os operadores carregadores estão com `TL 127` (silêncio total) |
-| `E_ENTRY` / `E_LOOP_POINT` | os offsets precisam apontar para o início de uma instrução |
+| `bymplay` says it was built without ALSA | install `libasound2-dev` and rebuild; or use `--wav` |
+| `--loop with --wav requires --seconds N` | offline loop needs an explicit duration |
+| WAV of a file with a loop ends early | default behavior: one pass; use `--seconds … --loop` |
+| `note` is silent | check `ch` and `ins` before the note and the `tl` of the carrier operators |
+| `E_PRESET` while assembling | all carrier operators have `TL 127` (total silence) |
+| `E_ENTRY` / `E_LOOP_POINT` | the offsets must point to the start of an instruction |
 
 ---
 
-## 8. Próximos passos
+## 8. Next steps
 
-- [`FORMAT.md`](FORMAT.md): especificação de `.ymgl`, `.ymas` e `.bym`
-- [`NOTES.md`](NOTES.md): tabela de notas e F-Numbers
-- [`AUDIO.md`](AUDIO.md): emulador, reamostragem e orçamento de CPU
-- [`../examples/`](../examples): músicas completas e `.ymas` escrito à mão
+- [`FORMAT.md`](FORMAT.md): specification of `.ymgl`, `.ymas` and `.bym`
+- [`NOTES.md`](NOTES.md): note table and F-Numbers
+- [`AUDIO.md`](AUDIO.md): emulator, resampling and CPU budget
+- [`../examples/`](../examples): complete songs and a hand-written `.ymas`

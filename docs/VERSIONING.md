@@ -1,77 +1,76 @@
-# Versionamento
+# Versioning
 
-YMGE tem **três versões independentes**. Confundi-las é a principal fonte de
-incompatibilidade, então cada uma tem uma regra própria.
+YMGE has **three independent versions**. Confusing them is the main source of
+incompatibility, so each one has its own rule.
 
-| Versão | Onde aparece | Valor atual | Fonte da verdade |
+| Version | Where it appears | Current value | Source of truth |
 |---|---|---|---|
-| Release (ferramentas + `libbym`) | `ymglc --version`, `ymas --version`, `bym::version()` | `0.1.0` | `compiler/internal/version/VERSION` |
-| Formato `.ymas` | diretiva `.format N` | `1` | `docs/FORMAT.md` |
-| Formato `.bym` | byte 4 do header + magic | `1` / `BYM1` | `include/bym/format.hpp`, `compiler/internal/bym` |
+| Release (tools + `libbym`) | `ymglc --version`, `ymas --version`, `bym::version()` | `0.1.0` | `compiler/internal/version/VERSION` |
+| `.ymas` format | `.format N` directive | `1` | `docs/FORMAT.md` |
+| `.bym` format | header byte 4 + magic | `1` / `BYM1` | `include/bym/format.hpp`, `compiler/internal/bym` |
 
-O arquivo `compiler/internal/version/VERSION` é lido pelo CMake (para
-`libbym`) e embutido pelo Go (`//go:embed`), então as duas metades do toolchain
-nunca divergem. Para lançar uma versão, edite **apenas** esse arquivo e
-atualize o `CHANGELOG.md`.
-
----
-
-## 1. Versão de release (SemVer)
-
-`MAJOR.MINOR.PATCH`, conforme [SemVer 2.0.0](https://semver.org/):
-
-- **PATCH** — correção de bug sem mudança de formato nem de comportamento
-  observável. Correções de áudio que mudam o PCM intencionalmente também sobem
-  PATCH, com os goldens regenerados.
-- **MINOR** — funcionalidade nova e compatível: novos presets/styles, novos
-  mnemônicos que arquivos antigos não usam, melhorias de ferramentas.
-- **MAJOR** — quebra de API C++, mudança de semântica de execução ou mudança
-  incompatível de formato.
-
-Enquanto a versão for `0.x`, a API ainda é considerada instável: um MINOR pode
-conter mudanças de API, mas **nunca** muda o formato sem subir a versão de
-formato correspondente.
+The file `compiler/internal/version/VERSION` is read by CMake (for `libbym`) and
+embedded by Go (`//go:embed`), so the two halves of the toolchain never diverge.
+To ship a version, edit **only** this file and update `CHANGELOG.md`.
 
 ---
 
-## 2. Formato `.ymas`
+## 1. Release version (SemVer)
 
-- A primeira diretiva é `.format N`; o `ymas` rejeita versões que não conhece.
-- Adições compatíveis (por exemplo, um novo mnemônico opcional) **não** mudam
-  `N`: arquivos antigos continuam montando e arquivos novos falham em
-  assemblers antigos com erro claro.
-- Mudança na sintaxe existente, na semântica de tempo ou nos operandos exige
-  `N+1`. O assembler mantém o caminho da versão anterior quando a mudança for
-  grande o suficiente para justificar suporte duplo.
+`MAJOR.MINOR.PATCH`, per [SemVer 2.0.0](https://semver.org/):
 
-## 3. Formato `.bym`
+- **PATCH** — bug fix without a format change or observable behavior change.
+  Audio fixes that intentionally change the PCM also bump PATCH, with the
+  goldens regenerated.
+- **MINOR** — new, compatible functionality: new presets/styles, new mnemonics
+  that old files do not use, tool improvements.
+- **MAJOR** — breaking C++ API, change of execution semantics or incompatible
+  format change.
 
-- Magic `BYM1`, `version = 1`, header little-endian de 36 bytes.
-- `libbym` 0.1.x aceita **somente** `version 1` e rejeita 0, 2, 255 e qualquer
-  outro valor com `LoadError::version`.
-- Adicionar um preset ou style não muda o formato: presets são dados.
-- Novo opcode, mudança de layout, de offsets ou de semântica exige `version 2`
-  **e** novo magic (`BYM2`). O loader antigo continua disponível para jogos já
-  publicados; o novo loader pode aceitar as duas versões durante a transição.
-- Campos multibyte são sempre little-endian, independentemente do host.
+While the version is `0.x`, the API is still considered unstable: a MINOR may
+contain API changes, but it **never** changes the format without bumping the
+corresponding format version.
 
-## 4. Matriz de compatibilidade
+---
 
-| Release | `.ymas` | `.bym` | `libbym` lê |
+## 2. `.ymas` format
+
+- The first directive is `.format N`; `ymas` rejects versions it does not know.
+- Compatible additions (for example, a new optional mnemonic) **do not** change
+  `N`: old files keep assembling and new files fail on old assemblers with a
+  clear error.
+- A change to existing syntax, time semantics or operands requires `N+1`. The
+  assembler keeps the previous version path when the change is large enough to
+  justify dual support.
+
+## 3. `.bym` format
+
+- Magic `BYM1`, `version = 1`, 36-byte little-endian header.
+- `libbym` 0.1.x accepts **only** `version 1` and rejects 0, 2, 255 and any
+  other value with `LoadError::version`.
+- Adding a preset or style does not change the format: presets are data.
+- A new opcode, layout, offset or semantics change requires `version 2` **and**
+  a new magic (`BYM2`). The old loader remains available for already-published
+  games; the new loader may accept both versions during the transition.
+- Multibyte fields are always little-endian, regardless of the host.
+
+## 4. Compatibility matrix
+
+| Release | `.ymas` | `.bym` | `libbym` reads |
 |---|---|---|---|
 | `0.1.x` | `1` | `1` (`BYM1`) | `1` |
-| `0.2.x` (planejado) | `1` | `1` (`BYM1`) | `1` |
-| `1.0.0` (futuro) | `1` | `1` (`BYM1`) | `1` |
+| `0.2.x` (planned) | `1` | `1` (`BYM1`) | `1` |
+| `1.0.0` (future) | `1` | `1` (`BYM1`) | `1` |
 
-Uma release `0.2` que introduza um opcode novo deve subir o formato para
-`BYM2`; a tabela acima só vale enquanto o formato não mudar.
+A `0.2` release that introduces a new opcode must bump the format to `BYM2`;
+the table above only holds while the format does not change.
 
 ---
 
-## 5. Como preparar uma release
+## 5. How to prepare a release
 
-1. Edite `compiler/internal/version/VERSION`.
-2. Atualize `CHANGELOG.md` com a data e a lista de mudanças.
-3. Rode o checklist de [`docs/RELEASE.md`](docs/RELEASE.md).
-4. Gere o pacote com `scripts/package.sh`.
-5. Crie a tag anotada `vX.Y.Z` no commit da release.
+1. Edit `compiler/internal/version/VERSION`.
+2. Update `CHANGELOG.md` with the date and the list of changes.
+3. Run the checklist in [`RELEASE.md`](RELEASE.md).
+4. Generate the package with `scripts/package.sh`.
+5. Create the annotated tag `vX.Y.Z` on the release commit.

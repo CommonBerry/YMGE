@@ -1,5 +1,5 @@
-// preset-showcase.ymgl — os nove estilos FM do catálogo em uma só música.
-// Compile com: ymglc examples/preset-showcase.ymgl -o /tmp/preset-showcase.ymas
+// preset-showcase.ymgl — all nine FM styles from the catalog in one song.
+// Compile with: ymglc examples/preset-showcase.ymgl -o /tmp/preset-showcase.ymas
 
 metadata {
   title: "Preset Showcase"

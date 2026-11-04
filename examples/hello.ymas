@@ -1,5 +1,5 @@
-; hello.ymas — exemplo mínimo escrito à mão
-; Toca A4 duas vezes e exercita preset explícito, `wait` e `rest`.
+; hello.ymas — minimal hand-written example
+; Plays A4 twice and exercises an explicit preset, `wait` and `rest`.
 
 .format 1
 .bpm 120

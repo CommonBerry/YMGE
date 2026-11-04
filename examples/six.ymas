@@ -1,6 +1,6 @@
-; six.ymas — pior caso de CPU: seis canais FM soando ao mesmo tempo
-; Usado pelo `bymbench` para medir o orçamento de áudio em 44,1/48 kHz.
-; Todos os canais sustentam a nota; o loop só mantém a reprodução viva.
+; six.ymas — worst-case CPU: six FM channels sounding at the same time
+; Used by `bymbench` to measure the audio budget at 44.1/48 kHz.
+; All channels sustain the note; the loop only keeps playback alive.
 
 .format 1
 .bpm 120

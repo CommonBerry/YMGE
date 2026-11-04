@@ -1,32 +1,31 @@
-# ADR 0003 — Áudio em tempo real com zero alocação
+# ADR 0003 — Real-time audio with zero allocation
 
-**Status:** aceito
-**Data:** 2026-11-02
+**Status:** accepted
+**Date:** 2026-11-02
 
-## Contexto
+## Context
 
-O `libbym` roda dentro do callback de áudio da engine do jogo, uma thread com
-prazo rígido. Alocação, locks ou I/O nesse caminho causam glitches e, em
-plataformas com GC ou allocator lento, travadas imprevisíveis.
+`libbym` runs inside the game engine's audio callback, a thread with a hard
+deadline. Allocation, locks or I/O on that path cause glitches and, on platforms
+with GC or a slow allocator, unpredictable stalls.
 
-## Decisão
+## Decision
 
-- Toda alocação, parsing de `std::string` e I/O acontecem em `Engine::create()`
-  e no carregamento do `.bym`.
-- `render(int16_t*, uint32_t)` não aloca, não trava, não lança exceções e não
-  faz I/O.
-- Buffers internos são `std::array` de tamanho fixo, definidos em tempo de
-  compilação. O chunking interno usa um tamanho fixo (ex.: 512 frames).
-- O estado da VM é feito de structs POD; nenhum ponteiro para dados mutáveis
-  externos.
-- Nenhuma exceção atravessa a fronteira pública; erros são retornados por
-  código/struct.
+- All allocation, `std::string` parsing and I/O happen in `Engine::create()` and
+  while loading the `.bym`.
+- `render(int16_t*, uint32_t)` does not allocate, lock, throw exceptions or do
+  I/O.
+- Internal buffers are fixed-size `std::array`s, defined at compile time.
+  Internal chunking uses a fixed size (e.g. 512 frames).
+- VM state is made of POD structs; no pointers to external mutable data.
+- No exception crosses the public boundary; errors are returned by
+  code/struct.
 
-## Consequências
+## Consequences
 
-- O loader pode ser mais lento e verboso, porque valida tudo antes de liberar a
-  engine para o áudio.
-- O tamanho máximo de uma música e de um buffer fica limitado por constantes do
-  header; documentado em `FORMAT.md`.
-- Um teste com allocator instrumentado (F4) prova a ausência de alocação no
-  `render`, e o benchmark da F8 registra o custo por amostra.
+- The loader may be slower and more verbose, because it validates everything
+  before releasing the engine to audio.
+- The maximum size of a song and of a buffer is limited by header constants;
+  documented in `FORMAT.md`.
+- An instrumented-allocator test (F4) proves the absence of allocation in
+  `render`, and the F8 benchmark records the per-sample cost.

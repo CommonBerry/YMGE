@@ -440,7 +440,7 @@ measures 1.42–1.44 % of one core, i.e. ~69–71× real time at 44.1, 48 and
 
 ```
 YMGE/
-├── AGENTS.md / PLANO.md / TODO.md   project guidance and roadmap
+├── AGENTS.md / PLAN.md / TODO.md    project guidance and roadmap
 ├── CHANGELOG.md / LICENSE           release notes and MIT license
 ├── LICENSE-THE-XENONS-RUINS.md      Source Available exception for the song
 ├── include/bym/                     public API (format, engine, notes)
@@ -474,7 +474,7 @@ See [`CHANGELOG.md`](CHANGELOG.md) for the release notes,
 [`docs/VERSIONING.md`](docs/VERSIONING.md) for the version policy,
 [`docs/RELEASE.md`](docs/RELEASE.md) for the checklist and
 [`docs/ROADMAP.md`](docs/ROADMAP.md) for what comes next. The full task list is
-in [`TODO.md`](TODO.md) and the architecture in [`PLANO.md`](PLANO.md).
+in [`TODO.md`](TODO.md) and the architecture in [`PLAN.md`](PLAN.md).
 
 ---
 

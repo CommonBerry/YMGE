@@ -6,7 +6,7 @@ set -eu
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 
 if [ "$#" -eq 0 ]; then
-  printf 'Arquivo .ymgl/.ymas/.bym: '
+  printf 'Input .ymgl/.ymas/.bym file: '
   IFS= read -r INPUT
   exec "$ROOT/scripts/render.sh" "$INPUT"
 fi

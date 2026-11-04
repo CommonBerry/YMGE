@@ -1,6 +1,6 @@
-; raw.ymas — exemplo técnico com loop, dois canais e escape hatch `reg`
-; O canal 1 toca uma nota longa; o canal 3 faz um pulso. O LFO é ligado
-; diretamente via registrador para demonstrar o caminho cru.
+; raw.ymas — technical example with a loop, two channels and the `reg` escape hatch
+; Channel 1 plays a long note; channel 3 plays a pulse. The LFO is enabled
+; directly through a register to demonstrate the raw path.
 
 .format 1
 .bpm 90
@@ -34,8 +34,8 @@
 .entry start
 
 start:
-  ; LFO ligado no banco baixo (registrador 0x22); pan L+R no canal 4
-  ; seria `reg 0x1B4, 0xC0`, mostrando o banco alto.
+  ; LFO enabled on the low bank (register 0x22); L+R pan on channel 4
+  ; would be `reg 0x1B4, 0xC0`, showing the high bank.
   ch 1
   ins pad
   note C3

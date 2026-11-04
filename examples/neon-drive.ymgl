@@ -1,5 +1,5 @@
-// Neon Drive — 16 compassos em Lá menor, 132 BPM.
-// Demonstra seis canais: melodia, pad, arpejo, baixo e bateria.
+// Neon Drive — 16 bars in A minor, 132 BPM.
+// Demonstrates six channels: lead, pad, arpeggio, bass and drums.
 
 metadata {
   title: "Neon Drive"

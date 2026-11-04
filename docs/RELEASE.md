@@ -1,70 +1,70 @@
-# Checklist de release
+# Release checklist
 
-Use este roteiro para publicar uma versão do YMGE. Ele assume uma árvore
-limpa e a identidade Git configurada.
+Use this guide to publish a YMGE version. It assumes a clean tree and a
+configured Git identity.
 
-## 1. Pré-requisitos
+## 1. Prerequisites
 
-- [ ] `compiler/internal/version/VERSION` contém a versão alvo (`X.Y.Z`).
-- [ ] `CHANGELOG.md` tem a seção `[X.Y.Z]` com data e mudanças.
-- [ ] `docs/VERSIONING.md` foi revisado se o formato mudou.
-- [x] `LICENSE` (MIT), `LICENSE-THE-XENONS-RUINS.md` (Source Available) e
-      `third_party/ymfm/LICENSE` (BSD-3-Clause) existem e estão referenciados
-      no README.
-- [ ] `git status` está limpo.
+- [ ] `compiler/internal/version/VERSION` contains the target version (`X.Y.Z`).
+- [ ] `CHANGELOG.md` has the `[X.Y.Z]` section with date and changes.
+- [ ] `docs/VERSIONING.md` was reviewed if the format changed.
+- [x] `LICENSE` (MIT), `LICENSE-THE-XENONS-RUINS.md` (Source Available) and
+      `third_party/ymfm/LICENSE` (BSD-3-Clause) exist and are referenced in the
+      README.
+- [ ] `git status` is clean.
 
-## 2. Qualidade
+## 2. Quality
 
 ```sh
-# Go + CTest + exemplos
+# Go + CTest + examples
 ./scripts/test.sh
 
-# Warnings-as-errors, go test -race e ASan/UBSan
+# Warnings-as-errors, go test -race and ASan/UBSan
 ./scripts/ci.sh
 
-# Fuzz curto (aumente FUZZTIME para uma varredura longa)
+# Short fuzz (increase FUZZTIME for a long sweep)
 FUZZTIME=30s ./scripts/fuzz.sh
 ```
 
-- [ ] `go vet` e `gofmt -l .` limpos.
-- [ ] CTest 100% (10 testes no v0.1.0).
-- [ ] Sanitizers sem erros nem leaks.
-- [ ] Fuzz sem crash e sem achados novos.
-- [ ] Goldens inalterados (ou diff revisado e intencional).
+- [ ] `go vet` and `gofmt -l .` clean.
+- [ ] CTest 100% (10 tests in v0.1.0).
+- [ ] Sanitizers without errors or leaks.
+- [ ] Fuzzing without crashes and without new findings.
+- [ ] Goldens unchanged (or diff reviewed and intentional).
 
-## 3. Compatibilidade e áudio
+## 3. Compatibility and audio
 
 ```sh
-# Round-trip byte-idêntico
+# Byte-identical round-trip
 (cd compiler && go test ./... -run 'RoundTrip|Golden')
 
-# Matriz de taxas e buffers, loop de 30 s e zero-alloc
+# Rate and buffer matrix, 30 s loop and zero-alloc
 ctest --test-dir build -R 'bym_audio|bym_alloc|bym_golden' --output-on-failure
 
-# Benchmark final (registrar em docs/AUDIO.md se mudar)
+# Final benchmark (record in docs/AUDIO.md if it changes)
 ./build/bymbench --rate 48000 --seconds 60 --repeat 5 \
   tests/golden/the-xenons-ruins.bym
 ```
 
-- [ ] `.bym → .ymas → .bym` byte-idêntico para todos os exemplos.
-- [ ] Loader rejeita versões, offsets e opcodes inválidos.
-- [ ] 30 s de loop sem drift; 20 s de loop com zero alocações.
-- [ ] CPU ≤ 5 % de um core por instância a 48 kHz.
+- [ ] `.bym → .ymas → .bym` byte-identical for every example.
+- [ ] The loader rejects invalid versions, offsets and opcodes.
+- [ ] 30 s loop without drift; 20 s loop with zero allocations.
+- [ ] CPU ≤ 5 % of one core per instance at 48 kHz.
 
-## 4. Pacote SDK
+## 4. SDK package
 
 ```sh
 ./scripts/package.sh
 ```
 
-- [ ] `dist/ymge-X.Y.Z-<os>-<arch>.tar.gz` criado.
-- [ ] O pacote contém `bin/`, `lib/libbym.a`, `lib/libymfm.a`,
+- [ ] `dist/ymge-X.Y.Z-<os>-<arch>.tar.gz` created.
+- [ ] The package contains `bin/`, `lib/libbym.a`, `lib/libymfm.a`,
       `include/bym/`, `examples/`, `docs/`, `README.md`, `CHANGELOG.md`,
-      `VERSION`, `LICENSE`, `LICENSE-THE-XENONS-RUINS.md` e
+      `VERSION`, `LICENSE`, `LICENSE-THE-XENONS-RUINS.md` and
       `LICENSE-ymfm.txt`.
-- [ ] `bin/ymglc --version`, `bin/ymas --version` e `bin/bymdump --version`
-      imprimem `X.Y.Z`.
-- [ ] Um programa externo compila e linka só com o pacote:
+- [ ] `bin/ymglc --version`, `bin/ymas --version` and `bin/bymdump --version`
+      print `X.Y.Z`.
+- [ ] An external program compiles and links using only the package:
 
 ```sh
 STAGE=dist/ymge-X.Y.Z-<os>-<arch>
@@ -85,27 +85,26 @@ c++ -std=c++20 -I"$STAGE/include" /tmp/sdk_smoke.cpp \
 /tmp/sdk_smoke
 ```
 
-- [ ] O smoke test imprime a versão correta.
-- [ ] `bymplay --wav` do pacote gera um WAV válido a partir de um exemplo.
+- [ ] The smoke test prints the correct version.
+- [ ] `bymplay --wav` from the package generates a valid WAV from an example.
 
-## 5. Matriz de plataformas
+## 5. Platform matrix
 
-O runtime C++ é nativo; rode o checklist em cada plataforma (ou use um
-toolchain cruzado correspondente). Os binários Go podem ser cross-compilados
-com `GOOS`/`GOARCH`.
+The C++ runtime is native; run the checklist on each platform (or use a matching
+cross toolchain). The Go binaries can be cross-compiled with `GOOS`/`GOARCH`.
 
-| Plataforma | Arquitetura | Como gerar |
+| Platform | Architecture | How to generate |
 |---|---|---|
 | Linux | x86_64, arm64 | `./scripts/package.sh` |
 | macOS | arm64, x86_64 | `./scripts/package.sh` |
-| Windows | x86_64 | `./scripts/package.sh` em MSYS2/MinGW |
+| Windows | x86_64 | `./scripts/package.sh` in MSYS2/MinGW |
 
 - [ ] Linux x86_64
-- [ ] Linux arm64 (se houver hardware/CI)
-- [ ] macOS arm64 (se houver hardware/CI)
-- [ ] Windows x86_64 (se houver hardware/CI)
+- [ ] Linux arm64 (if hardware/CI is available)
+- [ ] macOS arm64 (if hardware/CI is available)
+- [ ] Windows x86_64 (if hardware/CI is available)
 
-## 6. Tag e publicação
+## 6. Tag and publication
 
 ```sh
 git add -A
@@ -114,8 +113,8 @@ git tag -a vX.Y.Z -m "YMGE vX.Y.Z"
 git show vX.Y.Z --stat
 ```
 
-- [ ] Commit da release criado.
-- [ ] Tag anotada `vX.Y.Z` aponta para esse commit.
-- [ ] `dist/*.tar.gz` anexado à release (se houver remote).
-- [ ] `git push origin master --tags` (quando houver remote).
-- [ ] Anúncio com link para `QUICKSTART` e `CHANGELOG`.
+- [ ] Release commit created.
+- [ ] Annotated tag `vX.Y.Z` points to that commit.
+- [ ] `dist/*.tar.gz` attached to the release (if there is a remote).
+- [ ] `git push origin master --tags` (when there is a remote).
+- [ ] Announcement with a link to `QUICKSTART` and `CHANGELOG`.

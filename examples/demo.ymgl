@@ -1,5 +1,5 @@
-// demo.ymgl — exemplo oficial do frontend de alto nível.
-// Compile com: ymglc --bym examples/demo.ymgl -o /tmp/demo.bym
+// demo.ymgl — official example for the high-level frontend.
+// Compile with: ymglc --bym examples/demo.ymgl -o /tmp/demo.bym
 
 metadata {
   title: "Demo"

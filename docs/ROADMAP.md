@@ -1,91 +1,91 @@
 # Roadmap v0.2
 
-O v0.1.0 fecha o ciclo `.ymgl → .ymas → .bym → libbym` com ferramentas,
-goldens, fuzz, sanitizers e SDK. O v0.2 amplia **expressividade musical**,
-**tamanho de arquivo** e **integração com engines**, sem quebrar o contrato
-`.bym` v1 existente.
+v0.1.0 closes the `.ymgl → .ymas → .bym → libbym` cycle with tools, goldens,
+fuzzing, sanitizers and an SDK. v0.2 expands **musical expressiveness**, **file
+size** and **engine integration**, without breaking the existing `.bym` v1
+contract.
 
-Prioridades: **P0** bloqueia o v0.2 · **P1** desejável · **P2** se houver tempo.
+Priorities: **P0** blocks v0.2 · **P1** desirable · **P2** if there is time.
 
 ---
 
-## 1. Linguagem de autoria (P0)
+## 1. Authoring language (P0)
 
-| Item | Descrição | Impacto |
+| Item | Description | Impact |
 |---|---|---|
-| `.include` | incluir trechos `.ymas` reutilizáveis | organização de músicas grandes |
-| Macros | `%define`/`%macro` com parâmetros | menos repetição de presets e padrões |
-| Labels em `.ymgl` | nomear trechos e reutilizar em `run`/`loop` | fluxo musical mais claro |
-| Diagnósticos | linha/coluna e sugestão de correção em erros | curva de aprendizado |
+| `.include` | include reusable `.ymas` snippets | organization of large songs |
+| Macros | `%define`/`%macro` with parameters | less repetition of presets and patterns |
+| Labels in `.ymgl` | name sections and reuse them in `run`/`loop` | clearer musical flow |
+| Diagnostics | line/column and fix suggestions in errors | learning curve |
 
-**Saída:** um `.ymas` grande pode ser dividido em arquivos e reutilizado sem
-copiar e colar; erros apontam o token exato.
+**Output:** a large `.ymas` can be split into files and reused without
+copy-paste; errors point to the exact token.
 
-## 2. Expressividade musical (P0)
+## 2. Musical expressiveness (P0)
 
-| Item | Descrição |
+| Item | Description |
 |---|---|
-| Portamento | deslize de frequência entre notas |
-| Vibrato | LFO de pitch por instrumento |
-| Arpejo | troca rápida de notas dentro de um tick |
-| Detune | desafinação por operador e por canal |
-| `block`/`fnum` explícitos | microtonalidade e efeitos de frequência |
-| LFO / AMS / PMS | profundidade de vibrato/tremolo no preset |
+| Portamento | frequency slide between notes |
+| Vibrato | per-instrument pitch LFO |
+| Arpeggio | fast note switching within a tick |
+| Detune | per-operator and per-channel detuning |
+| Explicit `block`/`fnum` | microtonality and frequency effects |
+| LFO / AMS / PMS | vibrato/tremolo depth in the preset |
 
-**Saída:** leads e pads com articulação; pelo menos um exemplo oficial usando
-portamento e vibrato.
+**Output:** leads and pads with articulation; at least one official example
+using portamento and vibrato.
 
-## 3. Timbre e samples (P1)
+## 3. Timbre and samples (P1)
 
-- Canal 6 em modo DAC com samples PCM (kick/snare/hat reais).
-- Importação de patches `.tfi`, `.vgi` e `.dmp` para `.preset`.
-- Banco de presets versionado e testado por hash de PCM.
+- Channel 6 in DAC mode with PCM samples (real kick/snare/hat).
+- Import of `.tfi`, `.vgi` and `.dmp` patches into `.preset`.
+- Versioned preset bank tested by PCM hash.
 
-**Saída:** bateria sampleada no canal 6 e um conversor de patch documentado.
+**Output:** sampled drums on channel 6 and a documented patch converter.
 
-## 4. Bytecode e runtime (P1)
+## 4. Bytecode and runtime (P1)
 
-- `call`/`ret` no `.bym` para reutilizar trechos (arquivos menores).
-- Compressão opcional do `.bym` (retrocompatível: flag no header).
-- Troca de faixa/movimento em runtime sem recriar a `Engine`.
-- Facade C ABI (`bym_engine_create`, `bym_engine_render`, …).
-- Bindings Godot 4 e Unity (via C ABI).
+- `call`/`ret` in `.bym` to reuse sections (smaller files).
+- Optional `.bym` compression (backward-compatible: header flag).
+- Runtime track/movement switching without recreating the `Engine`.
+- C ABI facade (`bym_engine_create`, `bym_engine_render`, …).
+- Godot 4 and Unity bindings (via the C ABI).
 
-**Saída:** ABI C estável, exemplo de integração Godot e `.bym` menor em pelo
-menos 20 % em músicas com repetição.
+**Output:** stable C ABI, a Godot integration example and a `.bym` at least 20 %
+smaller in songs with repetition.
 
-## 5. Ferramentas (P1/P2)
+## 5. Tools (P1/P2)
 
-- Editor web de `.ymgl`/`.ymas` com preview no navegador (WASM).
-- `bymplay --seek`, `--from`, `--to` e visualização de canais.
-- `bymbench` com perfil por canal/registrador.
-- CI público (GitHub Actions) para Linux, macOS e Windows.
+- Web editor for `.ymgl`/`.ymas` with browser preview (WASM).
+- `bymplay --seek`, `--from`, `--to` and channel visualization.
+- `bymbench` with per-channel/register profiling.
+- Public CI (GitHub Actions) for Linux, macOS and Windows.
 
-**Saída:** editor online funcional e CI verde nas três plataformas.
+**Output:** a working online editor and green CI on all three platforms.
 
-## 6. SDK e distribuição (P1)
+## 6. SDK and distribution (P1)
 
-- `pkg-config` (`bym.pc`) e `find_package(bym)` no pacote.
-- Pacotes `.deb`/`.rpm`/Homebrew (P2).
-- Versionamento independente do formato documentado e testado.
+- `pkg-config` (`bym.pc`) and `find_package(bym)` in the package.
+- `.deb`/`.rpm`/Homebrew packages (P2).
+- Independent format versioning documented and tested.
 
-**Saída:** um projeto externo consome `libbym` com duas linhas de CMake ou
+**Output:** an external project consumes `libbym` with two lines of CMake or
 `pkg-config`.
 
 ---
 
-## Não-objetivos do v0.2
+## v0.2 non-goals
 
-- Substituir o `ymfm` por um emulador próprio.
-- Suportar chips além do YM2612 (YM2151, YM3812, …).
-- Streaming de áudio em tempo real de samples externos.
-- GUI nativa pesada; o foco continua em texto + CLI + SDK pequeno.
+- Replacing `ymfm` with a home-grown emulator.
+- Supporting chips other than the YM2612 (YM2151, YM3812, …).
+- Real-time audio streaming of external samples.
+- A heavy native GUI; the focus remains text + CLI + a small SDK.
 
-## Critérios de saída do v0.2
+## v0.2 exit criteria
 
-- [ ] `.include` e macros funcionam e estão documentados no `FORMAT.md`.
-- [ ] Portamento, vibrato e arpejo com exemplo oficial.
-- [ ] Canal 6 DAC com pelo menos um sample e teste de áudio.
-- [ ] ABI C com exemplo de integração.
-- [ ] Formato `.bym` v1 continua carregando arquivos do v0.1.0.
-- [ ] CI nas três plataformas e pacote SDK publicado.
+- [ ] `.include` and macros work and are documented in `FORMAT.md`.
+- [ ] Portamento, vibrato and arpeggio with an official example.
+- [ ] Channel 6 DAC with at least one sample and an audio test.
+- [ ] C ABI with an integration example.
+- [ ] `.bym` format v1 keeps loading v0.1.0 files.
+- [ ] CI on all three platforms and an SDK package published.

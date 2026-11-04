@@ -1,36 +1,35 @@
-# Notas — faixa C0–G6 e LUT `(block, fnum)`
+# Notes — C0–G6 range and `(block, fnum)` LUT
 
-**Fase:** F1 (especificação)
-**Clock de referência:** `7 670 453` Hz
-**Total:** 80 notas, IDs `0x10`–`0x5F`
+**Phase:** F1 (specification)
+**Reference clock:** `7 670 453` Hz
+**Total:** 80 notes, IDs `0x10`–`0x5F`
 
-## Fórmula canônica
+## Canonical formula
 
 ```
 fnum = floor( freq * 144 * 2^20 / (clock * 2^(block - 1)) )
 ```
 
-Para cada nota escolhe-se o **menor `block`** cujo `fnum` resultante
-seja `<= 2047` (ou seja, o maior `fnum` possível, para melhor
-resolução de frequência). `block` tem 3 bits (0–7) e `fnum` tem 11 bits
-(0–2047).
+For each note the **lowest `block`** is chosen such that the resulting `fnum`
+is `<= 2047` (that is, the largest possible `fnum`, for the best frequency
+resolution). `block` has 3 bits (0–7) and `fnum` has 11 bits (0–2047).
 
-O `fnum` é truncado (floor), não arredondado, o que mantém a tabela
-idêntica à convenção histórica do chip. A4 = `block 4`, `fnum 1082`
-(`0x43A`), 440,00 Hz.
+`fnum` is truncated (floor), not rounded, which keeps the table identical to the
+chip's historical convention. A4 = `block 4`, `fnum 1082` (`0x43A`),
+440.00 Hz.
 
-## Codificação
+## Encoding
 
-O ID da nota é o índice na tabela: `0x10` = C0, `0x5F` = G6.
-O byte `0x00` é pausa/silêncio e **não** é uma nota.
+The note ID is the index in the table: `0x10` = C0, `0x5F` = G6. The byte
+`0x00` is rest/silence and is **not** a note.
 
-O runtime carrega esta tabela como `constexpr` (`include/bym/notes.hpp`,
-F4) e escreve `(block << 3) | (fnum >> 8)` em `0xA4 + canal` e
-`fnum & 0xFF` em `0xA0 + canal`. Nenhum cálculo de frequência no hot path.
+The runtime loads this table as `constexpr` (`include/bym/notes.hpp`, F4) and
+writes `(block << 3) | (fnum >> 8)` to `0xA4 + channel` and `fnum & 0xFF` to
+`0xA0 + channel`. No frequency calculation on the hot path.
 
-## Tabela
+## Table
 
-| ID | Nota | Frequência (Hz) | Block | Fnum | Fnum (hex) |
+| ID | Note | Frequency (Hz) | Block | Fnum | Fnum (hex) |
 |---|---|---|---|---|---|
 | `0x10` | C0 | 16.352 | 0 | 643 | `0x283` |
 | `0x11` | C#0 | 17.324 | 0 | 682 | `0x2AA` |

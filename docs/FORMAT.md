@@ -1,22 +1,22 @@
-# FORMAT — `.ymgl`, `.ymas` e `.bym`
+# FORMAT — `.ymgl`, `.ymas` and `.bym`
 
-**Versão do documento:** 1.0 (F1 — congelado)
-**Versão dos formatos:** `format 1` / `.bym` versão `1`
-**Data:** 2026-11-02
+**Document version:** 1.0 (F1 — frozen)
+**Format versions:** `format 1` / `.bym` version `1`
+**Date:** 2026-11-02
 
-Este documento é o contrato dos três formatos do ecossistema. Qualquer
-implementação (`ymglc`, `ymas`, `libbym`, `bymdump`) deve segui-lo. Mudanças
-incompatíveis exigem nova versão de formato.
+This document is the contract for the three formats of the ecosystem. Any
+implementation (`ymglc`, `ymas`, `libbym`, `bymdump`) must follow it.
+Incompatible changes require a new format version.
 
 ---
 
-## 1. Convenções gerais
+## 1. General conventions
 
-- **Texto:** UTF-8, sem BOM. Aceita `\n` e `\r\n`.
-- **Números:** decimal (`120`) ou hexadecimal (`0x7F`), sem sinal.
-- **Identificadores:** `[A-Za-z_][A-Za-z0-9_]*`, case-sensitive.
-- **Bytecode:** little-endian explícito em todos os campos multibyte.
-- **Determinismo:** a mesma entrada produz sempre os mesmos bytes.
+- **Text:** UTF-8, no BOM. Accepts `\n` and `\r\n`.
+- **Numbers:** decimal (`120`) or hexadecimal (`0x7F`), unsigned.
+- **Identifiers:** `[A-Za-z_][A-Za-z0-9_]*`, case-sensitive.
+- **Bytecode:** explicit little-endian in every multibyte field.
+- **Determinism:** the same input always produces the same bytes.
 - **Pipeline:**
 
 ```
@@ -25,14 +25,14 @@ incompatíveis exigem nova versão de formato.
                      └──── bymdump ───────┘
 ```
 
-`ymglc` **nunca** emite bytes de `.bym`; ele emite `.ymas`. O `ymas` é a única
-implementação do encoding. `ymglc --bym` chama o assembler in-process.
+`ymglc` **never** emits `.bym` bytes; it emits `.ymas`. `ymas` is the only
+implementation of the encoding. `ymglc --bym` calls the assembler in-process.
 
 ---
 
-## 2. `.ymgl` — linguagem de alto nível
+## 2. `.ymgl` — high-level language
 
-### 2.1 Gramática
+### 2.1 Grammar
 
 ```ebnf
 file          = { block } ;
@@ -71,55 +71,56 @@ BOOL          = "true" | "false" ;
 DIGIT         = "1" | "2" | "3" | "4" | "5" | "6" ;
 ```
 
-Vírgulas finais são opcionais. Comentários: `//` até o fim da linha.
+Trailing commas are optional. Comments: `//` to the end of the line.
 
-### 2.2 Blocos
+### 2.2 Blocks
 
-| Bloco | Obrigatório | Semântica |
+| Block | Required | Semantics |
 |---|---|---|
-| `metadata` | sim, exatamente 1 | título, `bpm`, `ticks_per_beat`, `loop` |
-| `instruments` | sim, exatamente 1 | nome → `style` do catálogo ou preset FM explícito |
-| `track` | sim, ≥ 1 | conjunto de canais tocados em paralelo |
-| `play` | sim, exatamente 1 | ordem de execução e loop |
+| `metadata` | yes, exactly 1 | title, `bpm`, `ticks_per_beat`, `loop` |
+| `instruments` | yes, exactly 1 | name → catalog `style` or explicit FM preset |
+| `track` | yes, ≥ 1 | set of channels played in parallel |
+| `play` | yes, exactly 1 | execution order and loop |
 
-- `bpm`: 1–65535. `ticks_per_beat`: 1–255. `loop`: padrão `false`.
-- `title` é informativo; não entra no `.bym`.
-- `style` é resolvido pelo `ymglc` para um `.preset` explícito (ver F6).
-  `style` desconhecido = erro de compilação.
-- Um instrumento explícito declara `algo`, `fb` e `op1`–`op4`; `pan` tem
-  padrão `3` (estéreo) e `ams`/`pms` têm padrão `0`. Os campos têm as mesmas
-  faixas e semântica de um bloco `.preset` em `.ymas`.
-- `style` e campos explícitos não podem ser misturados no mesmo instrumento.
+- `bpm`: 1–65535. `ticks_per_beat`: 1–255. `loop`: default `false`.
+- `title` is informational; it does not enter the `.bym`.
+- `style` is resolved by `ymglc` into an explicit `.preset` (see F6). An unknown
+  `style` = compilation error.
+- An explicit instrument declares `algo`, `fb` and `op1`–`op4`; `pan` defaults
+  to `3` (stereo) and `ams`/`pms` default to `0`. The fields have the same
+  ranges and semantics as a `.preset` block in `.ymas`.
+- `style` and explicit fields cannot be mixed in the same instrument.
 
 ### 2.3 Timeline
 
-Cada canal tem uma string de timeline. Um token = **1 tick**:
+Each channel has a timeline string. One token = **1 tick**:
 
-| Token | Semântica |
+| Token | Semantics |
 |---|---|
-| `C4`, `C#4`, `Db4` | note-on no tick; nota dura até o próximo evento do canal |
-| `-` | sustenta (tie): não emite evento, apenas avança 1 tick |
-| `.` | rest: note-off no tick (silêncio), e avança 1 tick |
-| `\|` | barra: ignorada, não consome tick |
+| `C4`, `C#4`, `Db4` | note-on at the tick; the note lasts until the next channel event |
+| `-` | sustain (tie): emits no event, just advances 1 tick |
+| `.` | rest: note-off at the tick (silence), and advances 1 tick |
+| `\|` | bar line: ignored, does not consume a tick |
 
-- Tokens separados por espaço/tab. `|` pode aparecer em qualquer posição.
-- Todos os canais de um mesmo `track` devem ter o **mesmo número de ticks**
-  (barras não contam). Diferença = erro `E_TIMELINE_LENGTH`.
-- Notas válidas: `C0`–`G6` (ver `docs/NOTES.md`). Fora da faixa = erro.
-- Ao final da timeline de um canal, o `ymglc` emite um `rest` para liberar a
-  última nota (se houver).
+- Tokens separated by space/tab. `|` may appear in any position.
+- All channels of the same `track` must have the **same number of ticks**
+  (bar lines do not count). A difference = `E_TIMELINE_LENGTH` error.
+- Valid notes: `C0`–`G6` (see `docs/NOTES.md`). Out of range = error.
+- At the end of a channel's timeline, `ymglc` emits a `rest` to release the last
+  note (if any).
 
 ### 2.4 `play`
 
-- `run:` toca o track uma vez, na ordem em que aparece. Pode repetir.
-- `loop:` pode aparecer **no máximo uma vez** e deve ser o último statement.
-  O ponto de loop é o início do track indicado.
-- Se `metadata.loop = true` e não houver `loop:`, o loop volta ao início do
-  arquivo.
-- Se houver `loop:`, a flag de loop é ligada mesmo com `metadata.loop = false`.
-- Track inexistente = erro `E_UNKNOWN_TRACK`.
+- `run:` plays the track once, in the order it appears. May repeat.
+- `loop:` may appear **at most once** and must be the last statement. The loop
+  point is the start of the indicated track.
+- If `metadata.loop = true` and there is no `loop:`, the loop returns to the
+  start of the file.
+- If `loop:` is present, the loop flag is enabled even when
+  `metadata.loop = false`.
+- Missing track = `E_UNKNOWN_TRACK` error.
 
-### 2.5 Exemplo
+### 2.5 Example
 
 ```yaml
 metadata {
@@ -132,8 +133,8 @@ metadata {
 instruments {
   bass: { style: "heavy_bass" }
   lead: { style: "bright_lead" }
-  // Um patch explícito dispensa o catálogo de styles.
-  // Os campos do operador são todos obrigatórios.
+  // An explicit patch does not need the style catalog.
+  // All operator fields are mandatory.
   custom: {
     algo: 0, fb: 3, pan: 3,
     op1: { dt: 0, mul: 1, tl: 32, ar: 31, d1r: 8, d2r: 4, sl: 3, rr: 8, ssg: 0 },
@@ -159,91 +160,94 @@ play {
 }
 ```
 
-### 2.6 Regras de tradução para `.ymas`
+### 2.6 Translation rules to `.ymas`
 
-1. Emitir `.format 1`, `.bpm`, `.ticks_per_beat`.
-2. `.loop on` se `metadata.loop` ou se houver `loop:`; senão `.loop off`.
-3. `.loop_point` = label do track de `loop:`; se ausente, o `.entry`.
-4. `.channels` = maior canal usado em todos os tracks.
-5. Emitir um `.preset` por imagem de preset distinta, na ordem da primeira
-   declaração no bloco `instruments`; `style` é expandido e aliases iguais são
-   deduplicados.
-6. Emitir os tracks na ordem de `play`. Para cada track, fundir os canais por
-   tick: no tick `t`, emitir os eventos de todos os canais (com `ch`/`ins`
-   quando necessário) e depois `wait` para cobrir o intervalo até o próximo
-   evento. Ticks sem eventos são comprimidos em um único `wait N`.
-7. O `ymglc` emite `.ymas` comentado e legível (nomes de track/canal nos
-   comentários).
+1. Emit `.format 1`, `.bpm`, `.ticks_per_beat`.
+2. `.loop on` if `metadata.loop` or if there is a `loop:`; otherwise
+   `.loop off`.
+3. `.loop_point` = label of the `loop:` track; if absent, the `.entry`.
+4. `.channels` = highest channel used across all tracks.
+5. Emit one `.preset` per distinct preset image, in the order of the first
+   declaration in the `instruments` block; `style` is expanded and identical
+   aliases are deduplicated.
+6. Emit the tracks in `play` order. For each track, merge the channels by tick:
+   at tick `t`, emit the events of all channels (with `ch`/`ins` when needed)
+   and then `wait` to cover the interval until the next event. Ticks without
+   events are compressed into a single `wait N`.
+7. `ymglc` emits commented, readable `.ymas` (track/channel names in the
+   comments).
 
 ---
 
 ## 3. `.ymas` — YM Assembly
 
-### 3.1 Léxico
+### 3.1 Lexicon
 
-- Uma instrução ou diretiva por linha; blocos `.preset`/`opN` podem ocupar
-  várias linhas.
-- Comentários: `;` ou `#` até o fim da linha. Um `#` é comentário quando inicia
-  um token; em `C#4` ele faz parte da nota.
-- Labels: `nome:` em linha própria, case-sensitive.
-- Diretivas começam com `.`; diretivas e mnemônicos são case-insensitive.
-- Números em decimal ou hexadecimal (`0x7F`).
-- Notas: `C#4`, `Db4`, `A4` etc. (case-insensitive).
-- Vírgulas são separadores opcionais.
+- One instruction or directive per line; `.preset`/`opN` blocks may span
+  multiple lines.
+- Comments: `;` or `#` to the end of the line. A `#` is a comment when it starts
+  a token; in `C#4` it is part of the note.
+- Labels: `name:` on its own line, case-sensitive.
+- Directives start with `.`; directives and mnemonics are case-insensitive.
+- Numbers in decimal or hexadecimal (`0x7F`).
+- Notes: `C#4`, `Db4`, `A4` etc. (case-insensitive).
+- Commas are optional separators.
 
-Estrutura do arquivo:
+File structure:
 
 ```
-<diretivas e presets>          ; seção de cabeçalho
-<labels e instruções>          ; seção de código
+<directives and presets>       ; header section
+<labels and instructions>      ; code section
 ```
 
-Nenhuma diretiva ou `.preset` pode aparecer depois da primeira instrução.
+No directive or `.preset` may appear after the first instruction.
 
-### 3.2 Diretivas
+### 3.2 Directives
 
-| Diretiva | Obrigatória | Semântica |
+| Directive | Required | Semantics |
 |---|---|---|
-| `.format 1` | sim | deve ser a primeira linha significativa |
-| `.bpm N` | sim | 1–65535 |
-| `.ticks_per_beat N` | sim | 1–255 |
-| `.loop on\|off` | não | padrão `off` |
-| `.loop_point LABEL` | se loop ≠ entry | destino do `end`; padrão = `.entry` |
-| `.entry LABEL` | não | início da execução; padrão = primeira instrução |
-| `.channels N` | não | 1–6; valida os canais usados |
-| `.preset NOME { ... }` | não | define um preset FM; IDs na ordem de declaração (0–63) |
+| `.format 1` | yes | must be the first significant line |
+| `.bpm N` | yes | 1–65535 |
+| `.ticks_per_beat N` | yes | 1–255 |
+| `.loop on\|off` | no | default `off` |
+| `.loop_point LABEL` | if loop ≠ entry | target of `end`; default = `.entry` |
+| `.entry LABEL` | no | start of execution; default = first instruction |
+| `.channels N` | no | 1–6; validates the channels used |
+| `.preset NAME { ... }` | no | defines an FM preset; IDs in declaration order (0–63) |
 
-Reservados para v0.2: `.include`, `.db`, macros.
+Reserved for v0.2: `.include`, `.db`, macros.
 
-### 3.3 Mnemônicos
+### 3.3 Mnemonics
 
-| Mnemônico | Bytes | Consome tempo? | Semântica |
+| Mnemonic | Bytes | Consumes time? | Semantics |
 |---|---|---|---|
-| `ch 1..6` | `0x01`–`0x06` | não | seleciona o canal ativo |
-| `ins NOME\|ID` | `0x07` + id | não | aplica o preset no canal ativo |
-| `vol 0..127` | `0x08` + v | não | atenua os portadores do canal ativo |
-| `reg REG, VAL` | `0x0A` + reg LE16 + val | não | escrita crua no YM2612 |
-| `note NOTA` | `0x10`–`0x5F` | **não** | note-on no canal ativo |
-| `rest` | `0x00` | **não** | note-off no canal ativo |
-| `wait 1..126` | `0x81`–`0xFE` | N ticks | avança o relógio |
-| `end` | `0xFF` | — | fim (ou salto de loop) |
+| `ch 1..6` | `0x01`–`0x06` | no | selects the active channel |
+| `ins NAME\|ID` | `0x07` + id | no | applies the preset to the active channel |
+| `vol 0..127` | `0x08` + v | no | attenuates the active channel's carriers |
+| `reg REG, VAL` | `0x0A` + LE16 reg + val | no | raw write to the YM2612 |
+| `note NOTE` | `0x10`–`0x5F` | **no** | note-on on the active channel |
+| `rest` | `0x00` | **no** | note-off on the active channel |
+| `wait 1..126` | `0x81`–`0xFE` | N ticks | advances the clock |
+| `end` | `0xFF` | — | end (or loop jump) |
 
-- `note` e `rest` **não** avançam o relógio; toda duração vem de `wait`. Isso
-  permite emitir eventos de vários canais no mesmo tick.
-- `ins` grava imediatamente todos os registradores do preset no canal ativo.
-- `vol` grava `TL = min(127, TL_do_preset + atenuação)` nos portadores do
-  algoritmo do preset ativo. A atenuação é **por canal** e persiste até o
-  próximo `vol`; um `ins` posterior reaplica o preset já somando a atenuação.
-- Estado por canal: canal ativo, preset ativo (0–63), atenuação (0–127) e nota
-  atual. `ch` apenas troca o canal ativo; o estado dos outros canais permanece.
-- `reg` usa o espaço lógico de 16 bits do YM2612: `0x000`–`0x0FF` = banco baixo
-  (canais 1–3), `0x100`–`0x1FF` = banco alto (canais 4–6). O valor é o
-  registrador já deslocado; o autor é responsável pelo canal.
-- `note` exige `ch` e `ins` previamente definidos (`E_NO_CHANNEL`,
+- `note` and `rest` **do not** advance the clock; all duration comes from
+  `wait`. This allows emitting events from multiple channels on the same tick.
+- `ins` immediately writes all of the preset's registers to the active channel.
+- `vol` writes `TL = min(127, preset_TL + attenuation)` to the carriers of the
+  active preset's algorithm. Attenuation is **per channel** and persists until
+  the next `vol`; a later `ins` reapplies the preset already adding the
+  attenuation.
+- Per-channel state: active channel, active preset (0–63), attenuation (0–127)
+  and current note. `ch` only switches the active channel; the state of the
+  other channels remains.
+- `reg` uses the YM2612's 16-bit logical space: `0x000`–`0x0FF` = low bank
+  (channels 1–3), `0x100`–`0x1FF` = high bank (channels 4–6). The value is the
+  register already shifted; the author is responsible for the channel.
+- `note` requires `ch` and `ins` to be defined beforehand (`E_NO_CHANNEL`,
   `E_NO_PRESET`).
-- `end` deve ser a última instrução do arquivo e aparecer exatamente uma vez.
+- `end` must be the last instruction of the file and appear exactly once.
 
-### 3.4 Bloco de preset
+### 3.4 Preset block
 
 ```
 .preset bass {
@@ -260,20 +264,20 @@ Reservados para v0.2: `.include`, `.db`, macros.
 }
 ```
 
-Todos os campos são obrigatórios, exceto `pan` (padrão `3`), `ams` e `pms`
-(padrão `0`). `op1`–`op4` são obrigatórios. Nomes duplicados = erro.
+All fields are mandatory, except `pan` (default `3`), `ams` and `pms` (default
+`0`). `op1`–`op4` are mandatory. Duplicate names = error.
 
-### 3.5 Labels e duas passadas
+### 3.5 Labels and two passes
 
-- Label = `nome:` em linha própria; aponta para o offset da próxima instrução.
-- A primeira passada calcula tamanhos e offsets; a segunda emite.
-- `.entry` e `.loop_point` devem apontar para um offset de instrução válido.
-- Um label sem instrução seguinte = erro `E_LABEL_TARGET`.
+- Label = `name:` on its own line; points to the offset of the next instruction.
+- The first pass computes sizes and offsets; the second emits.
+- `.entry` and `.loop_point` must point to a valid instruction offset.
+- A label without a following instruction = `E_LABEL_TARGET` error.
 
-### 3.6 Exemplo
+### 3.6 Example
 
 ```ymas
-; hello.ymas — exemplo escrito à mão
+; hello.ymas — hand-written example
 .format 1
 .bpm 120
 .ticks_per_beat 4
@@ -303,15 +307,15 @@ start:
   end
 ```
 
-### 3.7 Escape hatch `reg`
+### 3.7 `reg` escape hatch
 
 ```ymas
-  reg 0x022, 0x08   ; LFO on (banco baixo, registrador 0x22)
-  reg 0x1B4, 0xC0   ; pan L+R do canal 4 (banco alto, registrador 0xB4)
+  reg 0x022, 0x08   ; LFO on (low bank, register 0x22)
+  reg 0x1B4, 0xC0   ; L+R pan on channel 4 (high bank, register 0xB4)
 ```
 
-`reg` é avançado: pode quebrar invariantes do preset e do canal. O `bymdump`
-reemite `reg` exatamente como veio.
+`reg` is advanced: it can break preset and channel invariants. `bymdump`
+re-emits `reg` exactly as it came.
 
 ---
 
@@ -319,93 +323,94 @@ reemite `reg` exatamente como veio.
 
 ### 4.1 Header (36 bytes)
 
-| Offset | Tam. | Campo | Regra |
+| Offset | Size | Field | Rule |
 |---|---|---|---|
 | 0 | 4 | magic | `"BYM1"` |
 | 4 | 1 | version | `1` |
-| 5 | 1 | flags | bit 0 = loop; demais 0 |
+| 5 | 1 | flags | bit 0 = loop; others 0 |
 | 6 | 1 | channel_count | 1–6 |
 | 7 | 1 | ticks_per_beat | 1–255 |
 | 8 | 2 | bpm | LE, 1–65535 |
 | 10 | 1 | preset_count | 0–64 |
-| 11 | 1 | reservado | 0 |
-| 12 | 4 | loop_offset | LE, absoluto; 0 = sem loop |
-| 16 | 4 | entry_offset | LE, absoluto |
-| 20 | 4 | code_offset | LE, absoluto |
+| 11 | 1 | reserved | 0 |
+| 12 | 4 | loop_offset | LE, absolute; 0 = no loop |
+| 16 | 4 | entry_offset | LE, absolute |
+| 20 | 4 | code_offset | LE, absolute |
 | 24 | 4 | code_size | LE, > 0 |
-| 28 | 4 | preset_offset | LE, absoluto |
-| 32 | 4 | file_size | LE, tamanho total |
+| 28 | 4 | preset_offset | LE, absolute |
+| 32 | 4 | file_size | LE, total size |
 
-### 4.2 Seções
+### 4.2 Sections
 
 ```
 offset 0                      header (36 bytes)
-offset 36                     tabela de presets (preset_count × 32)
-offset 36 + 32*preset_count   stream de código (code_size bytes)
-offset file_size              fim
+offset 36                     preset table (preset_count × 32)
+offset 36 + 32*preset_count   code stream (code_size bytes)
+offset file_size              end
 ```
 
-- `preset_offset` deve ser exatamente `36`.
-- `code_offset` deve ser exatamente `36 + 32 × preset_count`.
-- `file_size` deve ser exatamente o tamanho real do arquivo.
-- Não há padding entre seções.
+- `preset_offset` must be exactly `36`.
+- `code_offset` must be exactly `36 + 32 × preset_count`.
+- `file_size` must be exactly the real size of the file.
+- There is no padding between sections.
 
 ### 4.3 Opcodes
 
-| Opcode | Operandos | Semântica | Tempo |
+| Opcode | Operands | Semantics | Time |
 |---|---|---|---|
-| `0x00` | — | rest (note-off do canal ativo) | 0 |
-| `0x01`–`0x06` | — | seleciona canal 1–6 | 0 |
-| `0x07` | 1 byte | seleciona/aplica preset ID | 0 |
-| `0x08` | 1 byte | volume/atenuação (0–127) | 0 |
-| `0x09` | — | reservado | — |
-| `0x0A` | 2 bytes LE + 1 byte | escrita crua: registrador, valor | 0 |
-| `0x0B`–`0x0F` | — | reservado | — |
-| `0x10`–`0x5F` | — | note-on (ID de nota) | 0 |
-| `0x80` | — | reservado | — |
-| `0x81`–`0xFE` | — | espera `N = byte − 0x80` ticks (1–126) | N |
-| `0xFF` | — | fim; se flag loop, salta para `loop_offset` | — |
+| `0x00` | — | rest (note-off of the active channel) | 0 |
+| `0x01`–`0x06` | — | selects channel 1–6 | 0 |
+| `0x07` | 1 byte | selects/applies preset ID | 0 |
+| `0x08` | 1 byte | volume/attenuation (0–127) | 0 |
+| `0x09` | — | reserved | — |
+| `0x0A` | 2 bytes LE + 1 byte | raw write: register, value | 0 |
+| `0x0B`–`0x0F` | — | reserved | — |
+| `0x10`–`0x5F` | — | note-on (note ID) | 0 |
+| `0x80` | — | reserved | — |
+| `0x81`–`0xFE` | — | waits `N = byte − 0x80` ticks (1–126) | N |
+| `0xFF` | — | end; if the loop flag is set, jumps to `loop_offset` | — |
 
-- O stream deve terminar exatamente no `0xFF` e `code_size` deve cobrir todos
-  os bytes emitidos.
-- `entry_offset` e `loop_offset` devem apontar para o início de uma instrução
-  (não para um operando).
-- `loop_offset` deve ser `0` quando a flag de loop está desligada e diferente de
-  `0` quando está ligada.
+- The stream must end exactly at `0xFF` and `code_size` must cover every emitted
+  byte.
+- `entry_offset` and `loop_offset` must point to the start of an instruction
+  (not to an operand).
+- `loop_offset` must be `0` when the loop flag is off and different from `0`
+  when it is on.
 
-### 4.4 Semântica de execução
+### 4.4 Execution semantics
 
-1. O PC começa em `entry_offset`.
-2. Instruções de tempo 0 são executadas até encontrar `wait` ou `end`.
-3. `wait N` adiciona `N` ticks ao relógio; a execução retoma no próximo tick.
+1. The PC starts at `entry_offset`.
+2. Zero-time instructions execute until a `wait` or `end` is found.
+3. `wait N` adds `N` ticks to the clock; execution resumes on the next tick.
 4. `0xFF`:
-   - com loop: faz key-off em todos os canais e salta para `loop_offset`;
-   - sem loop: faz key-off em todos os canais e marca `finished`.
-5. O relógio é absoluto (32.32) e **não** reinicia no loop, evitando drift.
-   A implementação pode usar resto racional exato (matematicamente equivalente
-   e sem arredondamento cumulativo).
+   - with loop: keys off all channels and jumps to `loop_offset`;
+   - without loop: keys off all channels and marks `finished`.
+5. The clock is absolute (32.32) and does **not** restart on loop, avoiding
+   drift. The implementation may use an exact rational remainder
+   (mathematically equivalent and without cumulative rounding).
 
-### 4.5 Validação obrigatória no loader
+### 4.5 Mandatory loader validation
 
-- magic, versão, `file_size`, `code_size`, `preset_count`, `channel_count`,
+- magic, version, `file_size`, `code_size`, `preset_count`, `channel_count`,
   `ticks_per_beat`, `bpm`;
-- offsets exatos e sem sobreposição;
-- `entry_offset` e `loop_offset` em limites de instrução;
-- opcodes conhecidos e operandos completos;
-- `ins` com ID < `preset_count`;
+- exact, non-overlapping offsets;
+- `entry_offset` and `loop_offset` on instruction boundaries;
+- known opcodes and complete operands;
+- `ins` with ID < `preset_count`;
 - `vol` ≤ 127;
-- stream termina em `0xFF`;
-- limite de tamanho: arquivo ≤ 16 MiB, código ≤ 4 MiB.
+- stream ends at `0xFF`;
+- size limit: file ≤ 16 MiB, code ≤ 4 MiB.
 
-Qualquer falha = rejeição com erro; o loader não tenta “consertar” o arquivo.
+Any failure = rejection with an error; the loader does not try to "fix" the
+file.
 
 ---
 
-## 5. Preset FM (blob de 32 bytes)
+## 5. FM preset (32-byte blob)
 
-Imagens **cruas** de registradores, sempre na ordem dos operadores 1–4:
+**Raw** register images, always in operator order 1–4:
 
-| Bytes | Registradores | Conteúdo |
+| Bytes | Registers | Content |
 |---|---|---|
 | 0–3 | `0x30/34/38/3C` | `(dt << 4) \| mul` |
 | 4–7 | `0x40/44/48/4C` | `tl` |
@@ -416,35 +421,36 @@ Imagens **cruas** de registradores, sempre na ordem dos operadores 1–4:
 | 24–27 | `0x90/94/98/9C` | `ssg` (bits 3–0) |
 | 28 | `0xB0` | `(fb << 3) \| algo` |
 | 29 | `0xB4` | `(pan << 6) \| (ams << 4) \| pms` |
-| 30–31 | — | reservado (0) |
+| 30–31 | — | reserved (0) |
 
-Aplicação no runtime: somar `0x000` (canais 1–3) ou `0x100` (canais 4–6) ao
-registrador base. O preset é aplicado por `ins`, sem key-on/key-off.
+Runtime application: add `0x000` (channels 1–3) or `0x100` (channels 4–6) to the
+base register. The preset is applied by `ins`, without key-on/key-off.
 
 ---
 
-## 6. Semântica temporal
+## 6. Time semantics
 
-- `tick = 60 / (bpm × ticks_per_beat)` segundos.
-- `note`/`rest` custam 0 ticks; `wait N` custa N ticks.
-- O `.ymgl` funde os canais por tick e comprime intervalos vazios em `wait`.
-- O `.ymas` é explícito: cada `wait` é escrito pelo autor ou pelo `ymglc`.
-- O relógio usa acumulador 32.32 (ou resto racional exato); ticks fracionários
-  não geram drift.
-- Loop não reinicia o relógio: só reposiciona o PC.
+- `tick = 60 / (bpm × ticks_per_beat)` seconds.
+- `note`/`rest` cost 0 ticks; `wait N` costs N ticks.
+- `.ymgl` merges the channels by tick and compresses empty intervals into
+  `wait`.
+- `.ymas` is explicit: each `wait` is written by the author or by `ymglc`.
+- The clock uses a 32.32 accumulator (or an exact rational remainder);
+  fractional ticks do not generate drift.
+- A loop does not restart the clock: it only repositions the PC.
 
-### 6.1 Exemplo de timeline → bytecode
+### 6.1 Timeline → bytecode example
 
-Timeline do canal 1 (`ticks_per_beat = 4`): `"C4 - - . E4 - - -"`
+Channel 1 timeline (`ticks_per_beat = 4`): `"C4 - - . E4 - - -"`
 
 ```
 tick 0  note C4      (0x49)
 tick 3  rest         (0x00)
 tick 4  note E4      (0x4C)
-tick 8  rest         (0x00)   ; fim da timeline
+tick 8  rest         (0x00)   ; end of the timeline
 ```
 
-Stream emitido (um canal):
+Emitted stream (one channel):
 
 ```
 07 <preset>   ; ins
@@ -455,117 +461,118 @@ Stream emitido (um canal):
 81            ; wait 1 -> tick 4
 4C            ; note E4 @ tick 4
 84            ; wait 4 -> tick 8
-00            ; rest @ tick 8 (libera a nota)
+00            ; rest @ tick 8 (releases the note)
 FF            ; end
 ```
 
-Note que `rest` e `note` não avançam o relógio: o `wait` entre eles é
-obrigatório. Sem o `81`, o `rest` e o `note E4` ocorreriam ambos no tick 3.
+Note that `rest` and `note` do not advance the clock: the `wait` between them is
+mandatory. Without the `81`, the `rest` and the `note E4` would both occur on
+tick 3.
 
 ---
 
-## 7. Notas
+## 7. Notes
 
-Ver `docs/NOTES.md`: 80 notas (`0x10`–`0x5F`), C0–G6, com LUT `(block, fnum)`
-gerada por fórmula inteira. O byte `0x00` é `rest`, nunca nota.
+See `docs/NOTES.md`: 80 notes (`0x10`–`0x5F`), C0–G6, with a `(block, fnum)`
+LUT generated by an integer formula. The byte `0x00` is `rest`, never a note.
 
 ---
 
-## 8. Limites e erros
+## 8. Limits and errors
 
-### 8.1 Limites do v0.1
+### 8.1 v0.1 limits
 
-| Item | Limite |
+| Item | Limit |
 |---|---|
-| Canais | 6 |
+| Channels | 6 |
 | Presets | 64 |
-| Notas | 80 (C0–G6) |
+| Notes | 80 (C0–G6) |
 | BPM | 1–65535 |
-| Ticks por beat | 1–255 |
-| `wait` por instrução | 126 ticks |
-| Tamanho do `.bym` | 16 MiB |
-| Tamanho do código | 4 MiB |
-| Labels | sem limite prático; ≤ 65535 recomendado |
+| Ticks per beat | 1–255 |
+| `wait` per instruction | 126 ticks |
+| `.bym` size | 16 MiB |
+| Code size | 4 MiB |
+| Labels | no practical limit; ≤ 65535 recommended |
 
-### 8.2 Códigos de erro
+### 8.2 Error codes
 
 **Assembler (`ymas`/`ymglc`)**
 
-| Código | Situação |
+| Code | Situation |
 |---|---|
-| `E_LEX` | caractere inválido |
-| `E_SYNTAX` | linha malformada |
-| `E_DIRECTIVE_ORDER` | `.format` não é a primeira diretiva |
-| `E_MISSING_DIRECTIVE` | `.bpm`/`.ticks_per_beat` ausente |
-| `E_DUPLICATE_DIRECTIVE` | diretiva repetida |
-| `E_RANGE` | número fora da faixa |
-| `E_NOTE_RANGE` | nota fora de C0–G6 |
-| `E_UNKNOWN_PRESET` | preset não declarado |
-| `E_DUPLICATE_PRESET` | nome de preset repetido |
-| `E_PRESET_LIMIT` | mais de 64 presets |
-| `E_PRESET` | preset semanticamente inválido (patch silencioso) |
-| `E_UNKNOWN_LABEL` | label não definido |
-| `E_DUPLICATE_LABEL` | label repetido |
-| `E_LABEL_TARGET` | label sem instrução seguinte |
-| `E_ENTRY` | `.entry` inválido |
-| `E_LOOP_POINT` | `.loop_point` inválido |
-| `E_CHANNEL` | canal fora de 1–6 |
-| `E_NO_CHANNEL` | `note`/`rest`/`ins`/`vol` sem `ch` |
-| `E_NO_PRESET` | `note`/`vol` sem preset |
-| `E_END` | `end` ausente, repetido ou não final |
-| `E_TIMELINE_LENGTH` | canais do track com tamanhos diferentes |
-| `E_UNKNOWN_TRACK` | `play` referencia track inexistente |
-| `E_UNKNOWN_STYLE` | `style` fora do catálogo |
+| `E_LEX` | invalid character |
+| `E_SYNTAX` | malformed line |
+| `E_DIRECTIVE_ORDER` | `.format` is not the first directive |
+| `E_MISSING_DIRECTIVE` | missing `.bpm`/`.ticks_per_beat` |
+| `E_DUPLICATE_DIRECTIVE` | repeated directive |
+| `E_RANGE` | number out of range |
+| `E_NOTE_RANGE` | note outside C0–G6 |
+| `E_UNKNOWN_PRESET` | preset not declared |
+| `E_DUPLICATE_PRESET` | repeated preset name |
+| `E_PRESET_LIMIT` | more than 64 presets |
+| `E_PRESET` | semantically invalid preset (silent patch) |
+| `E_UNKNOWN_LABEL` | undefined label |
+| `E_DUPLICATE_LABEL` | repeated label |
+| `E_LABEL_TARGET` | label without a following instruction |
+| `E_ENTRY` | invalid `.entry` |
+| `E_LOOP_POINT` | invalid `.loop_point` |
+| `E_CHANNEL` | channel outside 1–6 |
+| `E_NO_CHANNEL` | `note`/`rest`/`ins`/`vol` without `ch` |
+| `E_NO_PRESET` | `note`/`vol` without a preset |
+| `E_END` | `end` missing, repeated or not last |
+| `E_TIMELINE_LENGTH` | track channels with different lengths |
+| `E_UNKNOWN_TRACK` | `play` references a missing track |
+| `E_UNKNOWN_STYLE` | `style` outside the catalog |
 
 **Loader (`libbym`)**
 
-| Código | Situação |
+| Code | Situation |
 |---|---|
-| `E_MAGIC` | magic inválido |
-| `E_VERSION` | versão desconhecida |
-| `E_SIZE` | `file_size`/`code_size` inválido |
-| `E_OFFSET` | offset fora do arquivo ou desalinhado |
-| `E_COUNT` | contagem fora da faixa |
-| `E_FLAGS` | flag desconhecida |
-| `E_OPCODE` | opcode desconhecido/reservado |
-| `E_OPERAND` | operando ausente/fora da faixa |
-| `E_ENTRY` | `entry_offset` inválido |
-| `E_LOOP` | `loop_offset` inválido |
+| `E_MAGIC` | invalid magic |
+| `E_VERSION` | unknown version |
+| `E_SIZE` | invalid `file_size`/`code_size` |
+| `E_OFFSET` | offset outside the file or misaligned |
+| `E_COUNT` | count out of range |
+| `E_FLAGS` | unknown flag |
+| `E_OPCODE` | unknown/reserved opcode |
+| `E_OPERAND` | missing/out-of-range operand |
+| `E_ENTRY` | invalid `entry_offset` |
+| `E_LOOP` | invalid `loop_offset` |
 
-### 8.3 Exit codes das CLIs
+### 8.3 CLI exit codes
 
-| Código | Significado |
+| Code | Meaning |
 |---|---|
-| 0 | sucesso |
-| 1 | erro de uso (flags) |
-| 2 | erro de entrada (parse/validação) |
-| 3 | erro interno |
+| 0 | success |
+| 1 | usage error (flags) |
+| 2 | input error (parse/validation) |
+| 3 | internal error |
 
 ---
 
-## 9. Versionamento
+## 9. Versioning
 
-YMGE separa a versão da **release** (`0.1.0`) das versões dos **formatos**.
-A política completa está em [`VERSIONING.md`](VERSIONING.md).
+YMGE separates the **release** version (`0.1.0`) from the **format** versions.
+The full policy is in [`VERSIONING.md`](VERSIONING.md).
 
-- `.ymas` declara `format 1`; `ymas` rejeita versões que não conhece.
-- `.bym` tem `version = 1` e magic `BYM1`.
-- `libbym` 0.1.x aceita somente `version 1` e rejeita 0, 2, 255 e qualquer
-  outro valor com `LoadError::version`.
-- A versão da release vem de `compiler/internal/version/VERSION`, lida pelo
-  CMake (`libbym`) e embutida pelo Go (`ymglc`/`ymas`/`bymdump`).
-- Adições compatíveis (ex.: novos presets) não mudam a versão de formato.
-- Mudança de layout, opcode ou semântica exige `version 2` e novo magic
-  (`BYM2`), mantendo o loader antigo disponível.
+- `.ymas` declares `format 1`; `ymas` rejects versions it does not know.
+- `.bym` has `version = 1` and magic `BYM1`.
+- `libbym` 0.1.x accepts only `version 1` and rejects 0, 2, 255 and any other
+  value with `LoadError::version`.
+- The release version comes from `compiler/internal/version/VERSION`, read by
+  CMake (`libbym`) and embedded by Go (`ymglc`/`ymas`/`bymdump`).
+- Compatible additions (e.g. new presets) do not change the format version.
+- A change of layout, opcode or semantics requires `version 2` and a new magic
+  (`BYM2`), keeping the old loader available.
 
 ---
 
-## 10. Checklist de conformidade
+## 10. Conformance checklist
 
-- [x] `.ymas` escrito à mão monta sem edição.
-- [x] `.ymgl` compila para `.ymas` que monta sem edição.
-- [x] `.bym → .ymas → .bym` é byte-idêntico.
-- [x] Campos multibyte são little-endian em x86_64 e ARM.
-- [x] Loader rejeita offsets, opcodes e versões inválidos.
-- [x] `note`/`rest` custam 0 ticks; só `wait` avança o relógio.
-- [x] Nenhuma alocação no `render()`.
+- [x] A hand-written `.ymas` assembles without edits.
+- [x] `.ymgl` compiles to a `.ymas` that assembles without edits.
+- [x] `.bym → .ymas → .bym` is byte-identical.
+- [x] Multibyte fields are little-endian on x86_64 and ARM.
+- [x] The loader rejects invalid offsets, opcodes and versions.
+- [x] `note`/`rest` cost 0 ticks; only `wait` advances the clock.
+- [x] No allocation in `render()`.
