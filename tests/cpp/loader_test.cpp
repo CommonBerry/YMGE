@@ -156,6 +156,48 @@ namespace
     }
   }
 
+  /* All multi-byte header fields are little-endian on disk, independent of
+   * the host. The bytes below are written by hand so a byte-swapped reader
+   * would fail the decoded checks. */
+  void
+  test_explicit_little_endian ()
+  {
+    std::vector<std::uint8_t> data (40, 0);
+    std::memcpy (data.data (), bym::kMagic, sizeof bym::kMagic);
+    data[4] = bym::kVersion;
+    data[6] = 1;
+    data[7] = 4;
+    write_u16 (data, 8, 0x1234);
+    write_u32 (data, 16, 36);          /* entry */
+    write_u32 (data, 20, 36);          /* code_offset */
+    write_u32 (data, 24, 4);           /* code_size */
+    write_u32 (data, 28, 36);          /* preset_offset */
+    write_u32 (data, 32, 40);          /* file_size */
+
+    data[36] = 0x01;                   /* ch 1 */
+    data[37] = 0x81;                   /* wait 1 */
+    data[38] = 0x5F;                   /* G6 */
+    data[39] = 0xFF;                   /* end */
+
+    CHECK (data[8] == 0x34);
+    CHECK (data[9] == 0x12);
+    CHECK (data[24] == 0x04);
+    CHECK (data[25] == 0x00);
+    CHECK (data[32] == 0x28);
+    CHECK (data[33] == 0x00);
+
+    bym::FileView view;
+    const bym::LoadResult result =
+      bym::load (data.data (), data.size (), view);
+    CHECK (result.ok);
+    CHECK (view.header.bpm == 0x1234);
+    CHECK (view.header.ticks_per_beat == 4);
+    CHECK (view.header.code_offset == 36);
+    CHECK (view.header.code_size == 4);
+    CHECK (view.header.entry_offset == 36);
+    CHECK (view.header.file_size == 40);
+  }
+
   void
   test_notes ()
   {
@@ -209,11 +251,22 @@ namespace
       CHECK_ERROR (bad, bym::LoadError::magic);
     }
 
-    {
-      auto bad = hello;
-      bad[4] = 2;
-      CHECK_ERROR (bad, bym::LoadError::version);
-    }
+    /* Old (0), future (2) and unknown (255) versions all fail with the same
+     * machine-readable code and a human-readable reason. */
+    for (std::uint8_t version : { std::uint8_t (0), std::uint8_t (2),
+                                  std::uint8_t (255) })
+      {
+        auto bad = hello;
+        bad[4] = version;
+        CHECK_ERROR (bad, bym::LoadError::version);
+
+        bym::FileView view;
+        const bym::LoadResult result =
+          bym::load (bad.data (), bad.size (), view);
+        CHECK (result.error != nullptr);
+        if (result.error != nullptr)
+          CHECK (std::strstr (result.error, "version") != nullptr);
+      }
 
     {
       auto bad = hello;
@@ -385,6 +438,7 @@ int
 main ()
 {
   test_goldens ();
+  test_explicit_little_endian ();
   test_notes ();
   test_header_errors ();
   test_code_errors ();

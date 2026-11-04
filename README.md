@@ -349,14 +349,22 @@ Output paths default from the input extension, and `-` means stdout, e.g.:
 ctest --test-dir build --output-on-failure
 (cd compiler && go test ./...)
 
-# Warnings-as-errors build and a WAV smoke test
+# Warnings-as-errors build, race detector and ASan/UBSan
 ./scripts/ci.sh
+
+# Focused quality passes
+./scripts/fuzz.sh          # Go fuzz + C++ loader fuzz
+./scripts/sanitize.sh      # AddressSanitizer + UBSan
+./scripts/update-goldens.sh  # regenerate tests/golden after a format change
 ```
 
 Test coverage includes the loader/validator, VM register traces, tick timing,
-loop behavior, note LUTs, audio rate/continuity, zero allocation on `render`,
-allocation instrumentation, a `.bym` fuzz corpus, and the byte-identical
-`.bym → .ymas → .bym` round-trip through `bymdump`.
+loop behavior, note LUTs, audio rate/continuity across 44.1/48/53.267 kHz and
+buffers from 64 to 4096 frames, a 30 s loop with no drift, zero allocation on
+`render` (including 20 s of continuous loop), allocation instrumentation, a
+`.bym` fuzz corpus, and the byte-identical `.bym → .ymas → .bym` round-trip
+through `bymdump`. `tests/golden` pins both the `.bym` bytes and the rendered
+PCM hash for every example.
 
 ---
 
@@ -373,7 +381,9 @@ Target: **≤ 5 % of one core per instance at 48 kHz**. Measured on x86_64
 | 6 FM channels @ 44.1 kHz | 1.03 % | 97.2× |
 
 State memory is fixed (~20 KiB per engine instance, plus the `.bym` file).
-Details: [`docs/AUDIO.md`](docs/AUDIO.md).
+The F8 full-song benchmark (The Xenon's Ruins, 6 channels, 60 s per run)
+measures 1.42–1.44 % of one core, i.e. ~69–71× real time at 44.1, 48 and
+53.267 kHz. Details: [`docs/AUDIO.md`](docs/AUDIO.md).
 
 ---
 
@@ -392,7 +402,8 @@ YMGE/
 ├── examples/                        .ymgl and hand-written .ymas
 ├── tests/{cpp,golden,go}
 ├── docs/                            FORMAT, NOTES, AUDIO, QUICKSTART, ADRs
-└── scripts/                         build.sh, test.sh, render.sh, ci.sh
+└── scripts/                         build.sh, test.sh, render.sh, fuzz.sh,
+                                     sanitize.sh, update-goldens.sh, ci.sh
 ```
 
 ---

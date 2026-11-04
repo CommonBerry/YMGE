@@ -1,0 +1,7 @@
+# .bym PCM goldens: name rate frames fnv1a64
+# regenerate with scripts/update-goldens.sh
+clean 48000 144000 0x79D5F277B55FD8DB
+demo 48000 144000 0xB6ECFB4D5FD17CDB
+neon-drive 48000 144000 0x7D1F87930E78E413
+preset-showcase 48000 144000 0x8F813481A64D11D3
+the-xenons-ruins 48000 144000 0x824925AAEDFBF071

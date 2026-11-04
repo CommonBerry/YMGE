@@ -1,7 +1,7 @@
 # Áudio — emulador, reamostragem e orçamento
 
-**Fase:** F5 (áudio integrado)
-**Data:** 2026-11-02
+**Fase:** F5 (áudio integrado) · F8 (QA e benchmark final)
+**Data:** 2026-11-02 (medições F5) · 2026-11-04 (benchmark F8)
 **Hardware de referência:** x86_64, GCC 16.2, build `Release` (`-O3` via CMake), Ninja.
 
 ## 1. Clock e taxa nativa
@@ -198,13 +198,53 @@ corrente, evitando um estalo de partida.
 
 `tests/cpp/audio_test.cpp` cobre:
 
-- não-silêncio e pico dentro de `int16` em 44,1 e 48 kHz;
+- não-silêncio e pico dentro de `int16` em 44,1, 48 e 53 267 Hz (taxa nativa);
 - fundamental de A4 ≈ 440 Hz por cruzamentos de zero (±5 Hz);
 - continuidade bit-exata entre render em bloco único e em blocos irregulares
-  (`1, 7, 64, 1000, 4096, …`);
+  (`1, 7, 64, 1000, 4096, …`) e na matriz de potências de dois
+  (`64, 128, 256, 512, 1024, 2048, 4096`);
+- loop de 30 s sem drift: o mesmo trecho renderizado em blocos de 64 e de
+  4096 amostras tem hash idêntico e `finished()` continua falso;
 - panning: preset só-esquerda e só-direita com razão de energia > 10:1;
 - ausência de clipping e média DC pequena.
 
+`tests/cpp/golden_audio_test.cpp` fecha a cadeia ponta a ponta: os `.bym`
+gerados a partir de `examples/*.ymgl` são renderizados por 3 s a 48 kHz e o
+hash FNV-1a do PCM é comparado com `tests/golden/pcm.txt`. O lado Go
+(`TestGoldenChain`) garante que `.ymgl → .ymas → .bym` continua byte-idêntico.
+Regenere os dois lados com `scripts/update-goldens.sh`.
+
 `bym_vm` verifica o trace de registradores e que a `Engine` deixa de ser muda;
-`bym_alloc` garante zero alocação no caminho quente. A suíte completa passa
-também sob ASan/UBSan.
+`bym_alloc` garante zero alocação no caminho quente, inclusive em 20 s de loop
+contínuo. A suíte completa passa também sob ASan/UBSan
+(`scripts/sanitize.sh`) e os parsers/loader têm alvos de fuzz nativos
+(`scripts/fuzz.sh`).
+
+## 10. Benchmark final (F8)
+
+**Comando:**
+
+```sh
+./build/bymbench --rate R --seconds 60 --repeat 5 \
+  tests/golden/the-xenons-ruins.bym
+```
+
+Build `Release` (`-O3`), GCC 16.2, x86_64. A peça completa tem 4 837 bytes,
+6 canais, 13 presets e 91,45 s por passagem; o benchmark mede os primeiros
+60 s de cada execução.
+
+| Taxa | Melhor tempo | Tempo real | CPU de um core | Amostras/s |
+|---|---|---|---|---|
+| 44 100 Hz | 849,2 ms | 70,7× | 1,42 % | 3 048 536 |
+| 48 000 Hz | 864,1 ms | 69,4× | 1,44 % | 3 292 274 |
+| 53 267 Hz (nativa) | 863,2 ms | 69,5× | 1,44 % | 3 655 177 |
+
+O custo é dominado pelo reamostrador de 97 taps e fica praticamente constante
+entre as três taxas (variação < 2 %): a geração nativa do `ymfm` acontece
+sempre em 53 267 Hz e o FIR trabalha por amostra de saída. A meta de
+**≤ 5 % de um core** é cumprida com folga de ~3,5× no pior caso (6 canais FM,
+peça completa).
+
+O `--wav` do `bymplay` para a peça inteira (91,45 s) fica em ~66× tempo real;
+a diferença para o `bymbench` é o custo de escrita do WAV e a passagem única
+sem aquecimento.

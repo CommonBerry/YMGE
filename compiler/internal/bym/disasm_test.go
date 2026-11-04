@@ -111,7 +111,9 @@ start:
 	}{
 		{"short", func(d []byte) []byte { return d[:bym.HeaderSize-1] }},
 		{"magic", func(d []byte) []byte { d[0] = 'X'; return d }},
-		{"version", func(d []byte) []byte { d[4] = 2; return d }},
+		{"version 0", func(d []byte) []byte { d[4] = 0; return d }},
+		{"version 2", func(d []byte) []byte { d[4] = 2; return d }},
+		{"version 255", func(d []byte) []byte { d[4] = 255; return d }},
 		{"flags", func(d []byte) []byte { d[5] = 0x02; return d }},
 		{"reserved", func(d []byte) []byte { d[11] = 1; return d }},
 		{"size", func(d []byte) []byte { return d[:len(d)-1] }},

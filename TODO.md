@@ -185,14 +185,14 @@
 
 **Objetivo:** confiança para o runtime rodar dentro de um jogo.
 
-- [ ] **T8.1** Goldens ponta a ponta `.ymgl → .ymas → .bym → hash PCM` — `P0` `M`
-- [ ] **T8.2** Fuzz contínuo (parser `.ymgl`, parser `.ymas`, loader `.bym`) — `P1` `M`
-- [ ] **T8.3** ASan/UBSan no CI + varredura de warnings — `P0` `M`
-- [ ] **T8.4** Teste de endianness (emissão/leitura com campos LE explícitos) — `P1` `S`
-- [ ] **T8.5** Rejeição clara de `.bym` de versão futura/antiga — `P1` `S`
-- [ ] **T8.6** Matriz de taxas (44 100/48 000/nativa) e buffers (64–4096) — `P1` `M`
-- [ ] **T8.7** Teste de longa duração/loop infinito (sem drift, sem vazamento) — `P1` `M`
-- [ ] **T8.8** Benchmark final e registro do orçamento no `docs/AUDIO.md` — `P1` `S`
+- [x] **T8.1** Goldens ponta a ponta `.ymgl → .ymas → .bym → hash PCM` — `P0` `M`
+- [x] **T8.2** Fuzz contínuo (parser `.ymgl`, parser `.ymas`, loader `.bym`) — `P1` `M`
+- [x] **T8.3** ASan/UBSan no CI + varredura de warnings — `P0` `M`
+- [x] **T8.4** Teste de endianness (emissão/leitura com campos LE explícitos) — `P1` `S`
+- [x] **T8.5** Rejeição clara de `.bym` de versão futura/antiga — `P1` `S`
+- [x] **T8.6** Matriz de taxas (44 100/48 000/nativa) e buffers (64–4096) — `P1` `M`
+- [x] **T8.7** Teste de longa duração/loop infinito (sem drift, sem vazamento) — `P1` `M`
+- [x] **T8.8** Benchmark final e registro do orçamento no `docs/AUDIO.md` — `P1` `S`
 
 **Saída:** zero crash em fuzz, sanitizers limpos, números de performance registrados.
 

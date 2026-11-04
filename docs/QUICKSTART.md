@@ -190,13 +190,20 @@ gerar texto.
 
 ```sh
 ./scripts/test.sh       # build + go test + ctest + valida exemplos
-./scripts/ci.sh         # build com -Werror e smoke test de WAV
+./scripts/ci.sh         # build com -Werror, -race e ASan/UBSan
+./scripts/fuzz.sh       # fuzz dos parsers .ymgl/.ymas e do loader .bym
+./scripts/sanitize.sh   # AddressSanitizer + UBSan isolados
 
 # Atalhos individuais
 ctest --test-dir build --output-on-failure
 (cd compiler && go test ./...)
 ./build/bymplay --tone -o /tmp/tone.wav --seconds 1
 ```
+
+Os goldens de `tests/golden` cobrem a cadeia inteira: o Go compara os bytes
+`.ymgl → .ymas → .bym` e o `bym_golden_test` compara o hash FNV-1a do PCM
+renderizado. Depois de uma mudança intencional de formato ou áudio, regenere-os
+com `./scripts/update-goldens.sh` e revise o diff.
 
 ---
 

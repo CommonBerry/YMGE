@@ -183,23 +183,32 @@ namespace
            static_cast<double> (crossings.back () - crossings.front ());
   }
 
+  constexpr std::uint64_t kFnvOffset = 1469598103934665603ULL;
+  constexpr std::uint64_t kFnvPrime = 1099511628211ULL;
+
   /* FNV-1a over the samples as explicit little-endian 16-bit pairs, so the
    * value does not depend on host endianness. */
   std::uint64_t
-  pcm_hash (const std::vector<std::int16_t> &buffer)
+  hash_samples (std::uint64_t hash, const std::int16_t *samples,
+                std::size_t count)
   {
-    std::uint64_t hash = 1469598103934665603ULL;
-
-    for (const std::int16_t sample : buffer)
+    for (std::size_t i = 0; i < count; ++i)
       {
-        const std::uint16_t value = static_cast<std::uint16_t> (sample);
+        const std::uint16_t value =
+          static_cast<std::uint16_t> (samples[i]);
         hash ^= static_cast<std::uint8_t> (value & 0xFF);
-        hash *= 1099511628211ULL;
+        hash *= kFnvPrime;
         hash ^= static_cast<std::uint8_t> ((value >> 8) & 0xFF);
-        hash *= 1099511628211ULL;
+        hash *= kFnvPrime;
       }
 
     return hash;
+  }
+
+  std::uint64_t
+  pcm_hash (const std::vector<std::int16_t> &buffer)
+  {
+    return hash_samples (kFnvOffset, buffer.data (), buffer.size ());
   }
 
   std::vector<std::int16_t>
@@ -333,6 +342,136 @@ namespace
                         one_shot.size () * sizeof (std::int16_t)) == 0);
   }
 
+  /* The engine must accept every rate a game is likely to ask for, including
+   * the native chip rate, and still finish the same song. */
+  void
+  test_rate_matrix ()
+  {
+    const std::vector<std::uint8_t> bytes =
+      read_file (std::string (YMGE_SOURCE_DIR) +
+                 "/compiler/internal/ymas/testdata/hello.bym");
+    CHECK (!bytes.empty ());
+    if (bytes.empty ())
+      return;
+
+    for (std::uint32_t rate : { 44100u, 48000u, 53267u })
+      {
+        const std::uint32_t frames = rate * 3 / 2 + 1;
+        auto engine = bym::Engine::create (bytes.data (), bytes.size (), rate);
+        CHECK (engine != nullptr);
+        if (engine == nullptr)
+          continue;
+
+        std::vector<std::int16_t> buffer (2ULL * frames, 0);
+        engine->render (buffer.data (), frames);
+        CHECK (engine->finished ());
+
+        const Stats left = stats (buffer, 0);
+        const Stats right = stats (buffer, 1);
+        CHECK (left.peak > 1000);
+        CHECK (right.peak > 1000);
+        CHECK (left.clipped == 0);
+        CHECK (right.clipped == 0);
+      }
+
+    CHECK (bym::Engine::create (bytes.data (), bytes.size (), 0) == nullptr);
+  }
+
+  /* A fixed block of audio must be identical no matter how the caller splits
+   * it into buffers. This is the contract for game audio callbacks. */
+  void
+  test_buffer_matrix ()
+  {
+    const std::vector<std::uint8_t> bytes =
+      read_file (std::string (YMGE_SOURCE_DIR) +
+                 "/compiler/internal/ymas/testdata/raw.bym");
+    CHECK (!bytes.empty ());
+    if (bytes.empty ())
+      return;
+
+    constexpr std::uint32_t kRate = 48000;
+    constexpr std::uint32_t kFrames = 96000;
+
+    const std::vector<std::int16_t> one_shot =
+      render_file (bytes, kRate, kFrames);
+    CHECK (!one_shot.empty ());
+    if (one_shot.empty ())
+      return;
+
+    for (std::uint32_t chunk : { 64u, 128u, 256u, 512u, 1024u, 2048u, 4096u })
+      {
+        auto engine =
+          bym::Engine::create (bytes.data (), bytes.size (), kRate);
+        CHECK (engine != nullptr);
+        if (engine == nullptr)
+          continue;
+
+        std::vector<std::int16_t> chunked (2ULL * kFrames, 0);
+        std::uint32_t done = 0;
+        while (done < kFrames)
+          {
+            const std::uint32_t step =
+              std::min (chunk, kFrames - done);
+            engine->render (chunked.data () + 2ULL * done, step);
+            done += step;
+          }
+
+        CHECK (std::memcmp (one_shot.data (), chunked.data (),
+                            one_shot.size () * sizeof (std::int16_t)) == 0);
+      }
+  }
+
+  std::uint64_t
+  render_looped_hash (const std::vector<std::uint8_t> &bytes,
+                      std::uint32_t rate, std::uint32_t frames,
+                      std::uint32_t chunk)
+  {
+    auto engine = bym::Engine::create (bytes.data (), bytes.size (), rate);
+    CHECK (engine != nullptr);
+    if (engine == nullptr)
+      return 0;
+
+    engine->set_loop (true);
+
+    std::vector<std::int16_t> buffer (2ULL * chunk, 0);
+    std::uint64_t hash = kFnvOffset;
+    std::uint32_t done = 0;
+    while (done < frames)
+      {
+        const std::uint32_t step = std::min (chunk, frames - done);
+        engine->render (buffer.data (), step);
+        hash = hash_samples (hash, buffer.data (), 2ULL * step);
+        done += step;
+      }
+
+    CHECK (!engine->finished ());
+    return hash;
+  }
+
+  /* A looping song must keep playing for minutes without the tick or
+   * resampler state drifting with the callback size. */
+  void
+  test_long_loop_no_drift ()
+  {
+    const std::vector<std::uint8_t> bytes =
+      read_file (std::string (YMGE_SOURCE_DIR) +
+                 "/compiler/internal/ymas/testdata/raw.bym");
+    CHECK (!bytes.empty ());
+    if (bytes.empty ())
+      return;
+
+    constexpr std::uint32_t kRate = 48000;
+    constexpr std::uint32_t kFrames = 30 * kRate;
+
+    const std::uint64_t small =
+      render_looped_hash (bytes, kRate, kFrames, 64);
+    const std::uint64_t large =
+      render_looped_hash (bytes, kRate, kFrames, 4096);
+
+    CHECK (small != 0);
+    CHECK (small == large);
+  }
+
   void
   render_panned (std::uint8_t pan, std::uint32_t rate,
                  std::vector<std::int16_t> &buffer)
@@ -376,6 +515,9 @@ main ()
   test_pitch_and_level ();
   test_pcm_golden ();
   test_chunk_continuity ();
+  test_rate_matrix ();
+  test_buffer_matrix ();
+  test_long_loop_no_drift ();
   test_panning ();
 
   if (failures != 0)

@@ -17,6 +17,19 @@ endif()
 option(YMGE_BUILD_TESTS "Build and register tests" ON)
 option(YMGE_WARNINGS_AS_ERRORS "Treat warnings as errors" OFF)
 option(YMGE_ENABLE_ALSA "Enable live playback in bymplay through ALSA" ON)
+option(YMGE_ENABLE_SANITIZERS "Build with AddressSanitizer and UBSan" OFF)
+
+if(YMGE_ENABLE_SANITIZERS)
+  if(NOT CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+    message(FATAL_ERROR "YMGE_ENABLE_SANITIZERS requires GCC or Clang")
+  endif()
+
+  add_compile_options(
+    -fsanitize=address,undefined
+    -fno-omit-frame-pointer
+    -fno-sanitize-recover=all)
+  add_link_options(-fsanitize=address,undefined)
+endif()
 
 function(bym_enable_warnings target)
   if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
@@ -158,6 +171,22 @@ if(YMGE_BUILD_TESTS)
   add_test(NAME bym_audio
     COMMAND bym_audio_test)
 
+  add_executable(bym_golden_test
+    tests/cpp/golden_audio_test.cpp)
+
+  target_link_libraries(bym_golden_test
+    PRIVATE
+      bym)
+
+  target_compile_definitions(bym_golden_test
+    PRIVATE
+      YMGE_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+
+  bym_enable_warnings(bym_golden_test)
+
+  add_test(NAME bym_golden
+    COMMAND bym_golden_test)
+
   add_executable(bym_alloc_test
     tests/cpp/alloc_test.cpp)
 
@@ -170,6 +199,14 @@ if(YMGE_BUILD_TESTS)
       YMGE_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
 
   bym_enable_warnings(bym_alloc_test)
+
+  # The test deliberately replaces global operator new/delete with malloc and
+  # free to count allocations, which trips this diagnostic at high -O levels.
+  if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(bym_alloc_test
+      PRIVATE
+        -Wno-mismatched-new-delete)
+  endif()
 
   add_test(NAME bym_alloc
     COMMAND bym_alloc_test)
