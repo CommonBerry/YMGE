@@ -45,7 +45,20 @@ meta_attr     = "title" ":" STRING ","
               | "loop" ":" BOOL "," ;
 
 instruments   = "instruments" "{" { instrument } "}" ;
-instrument    = IDENT ":" "{" "style" ":" STRING "," "}" ;
+instrument    = IDENT ":" "{" ( style | explicit_preset ) "}" ;
+style         = "style" ":" STRING "," ;
+explicit_preset = "algo" ":" NUMBER ","
+                "fb" ":" NUMBER ","
+                [ "pan" ":" NUMBER "," ]
+                [ "ams" ":" NUMBER "," ]
+                [ "pms" ":" NUMBER "," ]
+                operator operator operator operator ;
+operator      = ( "op1" | "op2" | "op3" | "op4" ) ":" "{"
+                "dt" ":" NUMBER "," "mul" ":" NUMBER ","
+                "tl" ":" NUMBER "," "ar" ":" NUMBER ","
+                "d1r" ":" NUMBER "," "d2r" ":" NUMBER ","
+                "sl" ":" NUMBER "," "rr" ":" NUMBER ","
+                "ssg" ":" NUMBER "," "}" "," ;
 
 track         = "track" IDENT "{" { channel } "}" ;
 channel       = "ch" DIGIT "{" "instrument" ":" IDENT ","
@@ -65,7 +78,7 @@ Vírgulas finais são opcionais. Comentários: `//` até o fim da linha.
 | Bloco | Obrigatório | Semântica |
 |---|---|---|
 | `metadata` | sim, exatamente 1 | título, `bpm`, `ticks_per_beat`, `loop` |
-| `instruments` | sim, exatamente 1 | nome → `style` (catálogo do compilador) |
+| `instruments` | sim, exatamente 1 | nome → `style` do catálogo ou preset FM explícito |
 | `track` | sim, ≥ 1 | conjunto de canais tocados em paralelo |
 | `play` | sim, exatamente 1 | ordem de execução e loop |
 
@@ -73,6 +86,10 @@ Vírgulas finais são opcionais. Comentários: `//` até o fim da linha.
 - `title` é informativo; não entra no `.bym`.
 - `style` é resolvido pelo `ymglc` para um `.preset` explícito (ver F6).
   `style` desconhecido = erro de compilação.
+- Um instrumento explícito declara `algo`, `fb` e `op1`–`op4`; `pan` tem
+  padrão `3` (estéreo) e `ams`/`pms` têm padrão `0`. Os campos têm as mesmas
+  faixas e semântica de um bloco `.preset` em `.ymas`.
+- `style` e campos explícitos não podem ser misturados no mesmo instrumento.
 
 ### 2.3 Timeline
 
@@ -115,11 +132,21 @@ metadata {
 instruments {
   bass: { style: "heavy_bass" }
   lead: { style: "bright_lead" }
+  // Um patch explícito dispensa o catálogo de styles.
+  // Os campos do operador são todos obrigatórios.
+  custom: {
+    algo: 0, fb: 3, pan: 3,
+    op1: { dt: 0, mul: 1, tl: 32, ar: 31, d1r: 8, d2r: 4, sl: 3, rr: 8, ssg: 0 },
+    op2: { dt: 0, mul: 2, tl: 24, ar: 31, d1r: 8, d2r: 4, sl: 3, rr: 8, ssg: 0 },
+    op3: { dt: 0, mul: 3, tl: 16, ar: 31, d1r: 8, d2r: 4, sl: 3, rr: 8, ssg: 0 },
+    op4: { dt: 0, mul: 1, tl:  0, ar: 31, d1r: 8, d2r: 4, sl: 3, rr: 8, ssg: 0 }
+  }
 }
 
 track main {
   ch1 { instrument: bass, notes: "C2 - - - G1 - - - | A#1 - - - C2 - - -" }
   ch2 { instrument: lead, notes: "C4 . E4 . G4 - - - | F4 . A4 . C5 - - -" }
+  ch3 { instrument: custom, notes: "C3 - - - G3 - - - | A#3 - - - C4 - - -" }
 }
 
 track drums {
@@ -138,8 +165,9 @@ play {
 2. `.loop on` se `metadata.loop` ou se houver `loop:`; senão `.loop off`.
 3. `.loop_point` = label do track de `loop:`; se ausente, o `.entry`.
 4. `.channels` = maior canal usado em todos os tracks.
-5. Emitir um `.preset` por instrumento, na ordem de declaração do bloco
-   `instruments`, expandindo `style`.
+5. Emitir um `.preset` por imagem de preset distinta, na ordem da primeira
+   declaração no bloco `instruments`; `style` é expandido e aliases iguais são
+   deduplicados.
 6. Emitir os tracks na ordem de `play`. Para cada track, fundir os canais por
    tick: no tick `t`, emitir os eventos de todos os canais (com `ch`/`ins`
    quando necessário) e depois `wait` para cobrir o intervalo até o próximo
@@ -475,6 +503,7 @@ gerada por fórmula inteira. O byte `0x00` é `rest`, nunca nota.
 | `E_UNKNOWN_PRESET` | preset não declarado |
 | `E_DUPLICATE_PRESET` | nome de preset repetido |
 | `E_PRESET_LIMIT` | mais de 64 presets |
+| `E_PRESET` | preset semanticamente inválido (patch silencioso) |
 | `E_UNKNOWN_LABEL` | label não definido |
 | `E_DUPLICATE_LABEL` | label repetido |
 | `E_LABEL_TARGET` | label sem instrução seguinte |

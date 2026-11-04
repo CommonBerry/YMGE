@@ -153,12 +153,12 @@
 
 **Objetivo:** catálogo FM utilizável por quem não entende de síntese.
 
-- [ ] **T6.1** Catálogo inicial (baixo, lead, pad, órgão, kick, snare, hat, metal) — `P0` `L`
-- [ ] **T6.2** Validador de patch (faixas de registradores, operadores, algoritmo) — `P1` `M`
-- [ ] **T6.3** `ymglc`: `style` → bloco `.preset` explícito, dedupe — `P0` `M`
-- [ ] **T6.4** Presets explícitos no `.ymgl` (`algo`, `fb`, `ops`) — `P2` `M`
-- [ ] **T6.5** Regressão sonora por hash de amostras — `P1` `S`
-- [ ] **T6.6** Testar os presets em músicas de exemplo — `P1` `M`
+- [x] **T6.1** Catálogo inicial (baixo, lead, pad, órgão, kick, snare, hat, metal) — `P0` `L`
+- [x] **T6.2** Validador de patch (faixas de registradores, operadores, algoritmo) — `P1` `M`
+- [x] **T6.3** `ymglc`: `style` → bloco `.preset` explícito, dedupe — `P0` `M`
+- [x] **T6.4** Presets explícitos no `.ymgl` (`algo`, `fb`, `ops`) — `P2` `M`
+- [x] **T6.5** Regressão sonora por hash de amostras — `P1` `S`
+- [x] **T6.6** Testar os presets em músicas de exemplo — `P1` `M`
 
 **Saída:** ≥ 8 presets aprovados; `style` funcionando de ponta a ponta.
 

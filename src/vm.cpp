@@ -360,8 +360,9 @@ namespace bym
       if (file_ == nullptr)
         return;
 
-      /* Silence any note still keyed on before returning to the entry. */
-      vm_.key_off_all (sink);
+      /* The caller is expected to have reset the register sink (Engine::reset
+       * resets the chip first); the VM forgets its channel state on start, so
+       * there is nothing to silence here. */
       start (sink);
     }
 

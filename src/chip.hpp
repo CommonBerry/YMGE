@@ -4,6 +4,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <vector>
 
 #include "vm.hpp"
 #include "ymfm.h"
@@ -58,6 +59,14 @@ namespace bym
       Interface interface_ {};
       ymfm::ym2612 chip_;
       std::uint32_t output_rate_ = 0;
+
+      /* Snapshot of the chip state taken right after a cold reset. ymfm's
+       * reset() does not clear the envelope counter or the LFO clocks, so a
+       * plain reset() would make the second playback differ from the first.
+       * Restoring this image keeps every restart sample-exact. The buffer is
+       * filled once, during construction; restoring only reads it. */
+      std::vector<std::uint8_t> cold_state_ {};
+      bool cold_state_ready_ = false;
 
       std::array<std::int16_t, kPhases * kTaps> coefficients_ {};
       std::array<std::int32_t, kRingSize> ring_left_ {};

@@ -546,6 +546,13 @@ func (p *parser) parsePreset(start Token) (PresetDecl, error) {
 	if p.peek().Kind != TokNewline && p.peek().Kind != TokEOF {
 		return PresetDecl{}, errAt(p.peek().Pos, "E_SYNTAX", "unexpected token after preset block")
 	}
+	if err := decl.Preset.Validate(); err != nil {
+		code := "E_PRESET"
+		if presetErr, ok := err.(*bym.PresetError); ok && presetErr.Code != "" {
+			code = presetErr.Code
+		}
+		return PresetDecl{}, errAt(start.Pos, code, "preset %q: %v", decl.Name, err)
+	}
 	return decl, nil
 }
 

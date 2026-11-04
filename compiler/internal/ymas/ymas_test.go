@@ -200,6 +200,8 @@ func TestErrors(t *testing.T) {
 		manyPresets += presetBlock(fmt.Sprintf("p%d", i))
 	}
 
+	silentPreset := strings.Replace(presetBlock("silent"), "tl   0", "tl 127", 1)
+
 	tests := []struct {
 		name string
 		src  string
@@ -237,6 +239,7 @@ func TestErrors(t *testing.T) {
 		{"preset limit", manyPresets + "end\n", "E_PRESET_LIMIT"},
 		{"preset fields", goodHeader + ".preset x { algo 0 fb 0 }\nend\n", "E_SYNTAX"},
 		{"preset range", goodHeader + strings.Replace(presetBlock("x"), "algo 0", "algo 8", 1) + "end\n", "E_RANGE"},
+		{"silent preset", goodHeader + silentPreset + "end\n", "E_PRESET"},
 		{"directive after code", goodHeader + "ch 1\n.bpm 90\nend\n", "E_DIRECTIVE_ORDER"},
 		{"lexer", goodHeader + "ch 1\n@bad\nend\n", "E_LEX"},
 		{"unknown mnemonic", goodHeader + "ch 1\nbogus\nend\n", "E_SYNTAX"},

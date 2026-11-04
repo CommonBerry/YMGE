@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+
+	"ymge/internal/bym"
 )
 
 // Parse parses a .ymgl file into an AST and performs structural validation.
@@ -290,37 +292,181 @@ func (p *parser) parseInstruments(pos Position) ([]Instrument, error) {
 			return nil, err
 		}
 		iip := newInner(inner, name.Pos)
-		style := ""
-		haveStyle := false
-		for iip.peek().Kind != TokEOF {
-			iip.skipCommas()
-			if iip.peek().Kind == TokEOF {
-				break
-			}
-			key := iip.next()
-			if key.Kind != TokWord || strings.ToLower(key.Text) != "style" {
-				return nil, errAt(key.Pos, "E_SYNTAX", "expected style, got %q", key.Text)
-			}
-			if haveStyle {
-				return nil, errAt(key.Pos, "E_SYNTAX", "duplicate style field")
-			}
-			if _, err := iip.expect(TokColon); err != nil {
-				return nil, err
-			}
-			val, err := iip.expect(TokString)
-			if err != nil {
-				return nil, err
-			}
-			style = val.Text
-			haveStyle = true
+		instrument, err := p.parseInstrument(name, iip)
+		if err != nil {
+			return nil, err
 		}
-		if !haveStyle {
-			return nil, errAt(name.Pos, "E_SYNTAX", "instrument %q is missing style", name.Text)
-		}
-		list = append(list, Instrument{Name: name.Text, Style: style, Pos: name.Pos})
+		list = append(list, instrument)
 		seen[name.Text] = true
 	}
 	return list, nil
+}
+
+// parseInstrument accepts either a catalogue style or a complete explicit FM
+// patch. Keeping the patch inline makes a .ymgl song self-contained when a
+// project needs a sound outside the built-in catalogue.
+func (p *parser) parseInstrument(name Token, ip *innerParser) (Instrument, error) {
+	inst := Instrument{Name: name.Text, Pos: name.Pos}
+	patch := bym.Preset{Pan: 3}
+	seen := map[string]bool{}
+	seenOp := [4]map[string]bool{}
+
+	for ip.peek().Kind != TokEOF {
+		ip.skipCommas()
+		if ip.peek().Kind == TokEOF {
+			break
+		}
+		key := ip.next()
+		if key.Kind != TokWord {
+			return Instrument{}, errAt(key.Pos, "E_SYNTAX", "expected instrument field, got %s", key.Kind)
+		}
+		field := strings.ToLower(key.Text)
+		isOperator := field == "op1" || field == "op2" || field == "op3" || field == "op4"
+		if seen[field] || (isOperator && seenOp[field[2]-'1'] != nil) {
+			return Instrument{}, errAt(key.Pos, "E_SYNTAX", "duplicate instrument field %q", key.Text)
+		}
+		if _, err := ip.expect(TokColon); err != nil {
+			return Instrument{}, err
+		}
+
+		switch field {
+		case "style":
+			value, err := ip.expect(TokString)
+			if err != nil {
+				return Instrument{}, err
+			}
+			inst.Style = value.Text
+			seen[field] = true
+		case "algo", "fb", "pan", "ams", "pms":
+			value, err := parseNumber(ip.next())
+			if err != nil {
+				return Instrument{}, errAt(key.Pos, "E_RANGE", "%s", err)
+			}
+			max := 7
+			if field == "pan" || field == "ams" {
+				max = 3
+			}
+			if value > max {
+				return Instrument{}, errAt(key.Pos, "E_RANGE", "%s must be 0..%d", field, max)
+			}
+			switch field {
+			case "algo":
+				patch.Algo = uint8(value)
+			case "fb":
+				patch.FB = uint8(value)
+			case "pan":
+				patch.Pan = uint8(value)
+			case "ams":
+				patch.AMS = uint8(value)
+			case "pms":
+				patch.PMS = uint8(value)
+			}
+			seen[field] = true
+		case "op1", "op2", "op3", "op4":
+			index := int(field[2] - '1')
+			body, err := p.blockAt(ip)
+			if err != nil {
+				return Instrument{}, err
+			}
+			seenOp[index] = map[string]bool{}
+			if err := parseInstrumentOperator(newInner(body, key.Pos), &patch.Ops[index], &seenOp[index]); err != nil {
+				return Instrument{}, err
+			}
+		default:
+			return Instrument{}, errAt(key.Pos, "E_SYNTAX", "unknown instrument field %q", key.Text)
+		}
+	}
+
+	if seen["style"] {
+		if len(seen) != 1 {
+			return Instrument{}, errAt(name.Pos, "E_SYNTAX", "style cannot be combined with explicit preset fields")
+		}
+		return inst, nil
+	}
+	for _, required := range []string{"algo", "fb"} {
+		if !seen[required] {
+			return Instrument{}, errAt(name.Pos, "E_SYNTAX", "instrument %q is missing field %q", name.Text, required)
+		}
+	}
+	for index, opSeen := range seenOp {
+		if opSeen == nil {
+			return Instrument{}, errAt(name.Pos, "E_SYNTAX", "instrument %q is missing field %q", name.Text, "op"+strconv.Itoa(index+1))
+		}
+	}
+	if err := patch.Validate(); err != nil {
+		return Instrument{}, errAt(name.Pos, "E_PRESET", "instrument %q: %v", name.Text, err)
+	}
+	inst.Preset = &patch
+	return inst, nil
+}
+
+func parseInstrumentOperator(ip *innerParser, op *bym.Operator, seen *map[string]bool) error {
+	for ip.peek().Kind != TokEOF {
+		ip.skipCommas()
+		if ip.peek().Kind == TokEOF {
+			break
+		}
+		key := ip.next()
+		if key.Kind != TokWord {
+			return errAt(key.Pos, "E_SYNTAX", "expected operator field, got %s", key.Kind)
+		}
+		field := strings.ToLower(key.Text)
+		if (*seen)[field] {
+			return errAt(key.Pos, "E_SYNTAX", "duplicate operator field %q", key.Text)
+		}
+		if _, err := ip.expect(TokColon); err != nil {
+			return err
+		}
+		value, err := parseNumber(ip.next())
+		if err != nil {
+			return errAt(key.Pos, "E_RANGE", "%s", err)
+		}
+		if err := setInstrumentOperatorField(op, field, value); err != nil {
+			return errAt(key.Pos, err.(*Error).Code, "%s", err)
+		}
+		(*seen)[field] = true
+	}
+	for _, required := range []string{"dt", "mul", "tl", "ar", "d1r", "d2r", "sl", "rr", "ssg"} {
+		if !(*seen)[required] {
+			return errAt(ip.pos, "E_SYNTAX", "operator is missing field %q", required)
+		}
+	}
+	return nil
+}
+
+func setInstrumentOperatorField(op *bym.Operator, field string, value int) error {
+	var target *uint8
+	max := 0
+	switch field {
+	case "dt":
+		target, max = &op.DT, 7
+	case "mul":
+		target, max = &op.MUL, 15
+	case "tl":
+		target, max = &op.TL, 127
+	case "ar", "d1r", "d2r":
+		max = 31
+		if field == "ar" {
+			target = &op.AR
+		} else if field == "d1r" {
+			target = &op.D1R
+		} else {
+			target = &op.D2R
+		}
+	case "sl":
+		target, max = &op.SL, 15
+	case "rr":
+		target, max = &op.RR, 15
+	case "ssg":
+		target, max = &op.SSG, 15
+	default:
+		return &Error{Code: "E_SYNTAX", Message: "unknown operator field " + field}
+	}
+	if value > max {
+		return &Error{Code: "E_RANGE", Message: field + " is out of range"}
+	}
+	*target = uint8(value)
+	return nil
 }
 
 func (p *parser) parseTrack(pos Position) (Track, error) {

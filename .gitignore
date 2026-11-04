@@ -1,6 +1,7 @@
 # CMake / builds
 /build/
 /cmake-build-*/
+/sandbox/
 CMakeCache.txt
 CMakeFiles/
 cmake_install.cmake

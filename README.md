@@ -146,10 +146,13 @@ into compact `wait` instructions.
 
 **Built-in styles** (`compiler/internal/presets`):
 
-`heavy_bass`, `bright_lead`, `pad`, `pluck`, `organ`, `kick`, `snare`, `hihat`
+`heavy_bass`, `bright_lead`, `pad`, `pluck`, `organ`, `kick`, `snare`, `hihat`, `metal`
 
 A `style` is expanded into an explicit `.preset` block in the `.ymas`, so the
 assembly and the `.bym` remain self-contained. Channels are numbered `1`–`6`.
+An instrument can also declare `algo`, `fb`, optional `pan`/`ams`/`pms`, and
+the four complete `opN` blocks directly in `.ymgl`; see `docs/FORMAT.md` for
+the exact syntax and ranges.
 
 **Play block**: `run: <track>` plays a track once and may be repeated.
 `loop: <track>` may appear at most once and must be the last statement: it sets
@@ -377,9 +380,9 @@ YMGE/
 - ✅ `.ymgl` → `.ymas` frontend, `.ymas` → `.bym` assembler
 - ✅ `libbym`: loader, VM, sample-accurate clock, loop, zero-alloc `render`
 - ✅ YM2612 emulation via `ymfm` with internal resampling and per-channel pan
-- ✅ 8 built-in FM styles, retrigger handling, performance within budget
+- ✅ 9 built-in FM styles, retrigger handling, performance within budget
 - 🚧 `bymdump` / `.bym → .ymas` round-trip (F7)
-- 🚧 live playback in `bymplay`, explicit presets in `.ymgl` (F6/F7)
+- 🚧 live playback in `bymplay` (F7)
 
 See [`TODO.md`](TODO.md) for the full task list and [`PLANO.md`](PLANO.md)
 for the architecture and roadmap.

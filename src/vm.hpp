@@ -105,7 +105,9 @@ namespace bym
       /* First start: no key-off writes before the entry point. */
       void start (RegisterSink &sink) noexcept;
 
-      /* Restart, silencing any channel left keyed on. */
+      /* Restart from the entry point. The register sink must already be in its
+       * cold state (Engine::reset resets the chip first), so the restart is
+       * sample-identical to the first playback. */
       void reset (RegisterSink &sink) noexcept;
 
       /* Renders `frames` stereo frames, executing events at their exact

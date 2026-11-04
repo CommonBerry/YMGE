@@ -5,6 +5,7 @@ import (
 	"sort"
 	"strings"
 
+	"ymge/internal/bym"
 	"ymge/internal/notes"
 	"ymge/internal/presets"
 )
@@ -91,20 +92,41 @@ type song struct {
 
 type resolvedPreset struct {
 	Name   string
-	Preset presets.Style
+	Preset bym.Preset
 }
 
 func buildSong(file *File) (*song, error) {
 	instruments := make(map[string]Instrument, len(file.Instruments))
 	resolved := make([]resolvedPreset, 0, len(file.Instruments))
+	canonical := make(map[bym.Preset]string, len(file.Instruments))
 	for _, inst := range file.Instruments {
-		style, ok := presets.Lookup(inst.Style)
-		if !ok {
-			return nil, errAt(inst.Pos, "E_UNKNOWN_STYLE", "unknown style %q (known: %s)",
-				inst.Style, strings.Join(presets.Names(), ", "))
+		var patch bym.Preset
+		if inst.Preset != nil {
+			patch = *inst.Preset
+		} else {
+			style, ok := presets.Lookup(inst.Style)
+			if !ok {
+				return nil, errAt(inst.Pos, "E_UNKNOWN_STYLE", "unknown style %q (known: %s)",
+					inst.Style, strings.Join(presets.Names(), ", "))
+			}
+			patch = style.Preset
 		}
-		instruments[inst.Name] = inst
-		resolved = append(resolved, resolvedPreset{Name: inst.Name, Preset: style})
+		// The catalogue is hand-written register images; reject one that would
+		// encode out-of-range fields or render silence.
+		if err := patch.Validate(); err != nil {
+			return nil, errAt(inst.Pos, "E_PRESET", "instrument %q: %v", inst.Name, err)
+		}
+		name, exists := canonical[patch]
+		if !exists {
+			name = inst.Name
+			canonical[patch] = name
+			resolved = append(resolved, resolvedPreset{Name: name, Preset: patch})
+		}
+		// Keep the source alias available to tracks, but resolve it to the first
+		// declared alias for this exact register image in emitted assembly.
+		alias := inst.Name
+		inst.Name = name
+		instruments[alias] = inst
 	}
 
 	tracks := make(map[string]*compiledTrack, len(file.Tracks))
@@ -136,7 +158,7 @@ func buildSong(file *File) (*song, error) {
 			}
 			ct.Channels = append(ct.Channels, compiledChannel{
 				Number:     channel.Number,
-				Instrument: channel.Instrument,
+				Instrument: instruments[channel.Instrument].Name,
 				Length:     length,
 				Events:     events,
 			})
@@ -370,7 +392,7 @@ func (e *emitter) wait(ticks int) {
 }
 
 func emitPreset(b *strings.Builder, resolved resolvedPreset) {
-	p := resolved.Preset.Preset
+	p := resolved.Preset
 	fmt.Fprintf(b, ".preset %s {\n", resolved.Name)
 	fmt.Fprintf(b, "  algo %d\n", p.Algo)
 	fmt.Fprintf(b, "  fb %d\n", p.FB)

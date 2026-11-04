@@ -3,6 +3,7 @@ package ymgl
 import (
 	"bytes"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -159,6 +160,80 @@ func TestCompileSimple(t *testing.T) {
 	}
 	if strings.Contains(out, ".loop_point") {
 		t.Errorf("unexpected .loop_point in non-looping song\n%s", out)
+	}
+}
+
+func TestCompileDeduplicatesIdenticalStyles(t *testing.T) {
+	src := `metadata { bpm: 120, ticks_per_beat: 4 }
+instruments {
+  first: { style: "heavy_bass" }
+  alias: { style: "heavy_bass" }
+}
+track main {
+  ch1 { instrument: first, notes: "C2" }
+  ch2 { instrument: alias, notes: "E2" }
+}
+play { run: main }
+`
+	out := string(compile(t, src))
+	if got := strings.Count(out, ".preset "); got != 1 {
+		t.Fatalf("emitted %d presets, want one deduplicated preset\n%s", got, out)
+	}
+	if !strings.Contains(out, "ins first") {
+		t.Fatalf("canonical preset reference missing\n%s", out)
+	}
+	if strings.Contains(out, "ins alias") {
+		t.Fatalf("duplicate alias emitted as a preset reference\n%s", out)
+	}
+}
+
+func TestCompileExplicitPreset(t *testing.T) {
+	src := `metadata { bpm: 120, ticks_per_beat: 4 }
+instruments {
+  custom: {
+    algo: 0, fb: 2, pan: 3, ams: 1, pms: 2,
+    op1: { dt: 0, mul: 1, tl: 40, ar: 31, d1r: 8, d2r: 4, sl: 3, rr: 8, ssg: 0 },
+    op2: { dt: 0, mul: 2, tl: 28, ar: 31, d1r: 8, d2r: 4, sl: 3, rr: 8, ssg: 0 },
+    op3: { dt: 0, mul: 3, tl: 16, ar: 31, d1r: 8, d2r: 4, sl: 3, rr: 8, ssg: 0 },
+    op4: { dt: 0, mul: 1, tl: 0, ar: 31, d1r: 8, d2r: 4, sl: 3, rr: 8, ssg: 0 }
+  }
+}
+track main { ch1 { instrument: custom, notes: "A4 - - -" } }
+play { run: main }
+`
+	asm := compile(t, src)
+	if !strings.Contains(string(asm), ".preset custom {") {
+		t.Fatalf("explicit preset missing from emitted .ymas\n%s", asm)
+	}
+	prog, err := ymas.Parse(asm)
+	if err != nil {
+		t.Fatalf("explicit preset output does not parse: %v", err)
+	}
+	if _, err := ymas.Assemble(prog); err != nil {
+		t.Fatalf("explicit preset output does not assemble: %v", err)
+	}
+}
+
+func TestExplicitPresetErrors(t *testing.T) {
+	base := `metadata { bpm: 120, ticks_per_beat: 4 }
+instruments { x: { %s } }
+track main { ch1 { instrument: x, notes: "A4" } }
+play { run: main }
+`
+	for _, test := range []struct {
+		name string
+		body string
+		code string
+	}{
+		{"style mixed with patch", `style: "pad", algo: 0`, "E_SYNTAX"},
+		{"missing operators", `algo: 0, fb: 0`, "E_SYNTAX"},
+		{"operator field range", `algo: 0, fb: 0, op1: { dt: 8, mul: 1, tl: 0, ar: 1, d1r: 1, d2r: 1, sl: 1, rr: 1, ssg: 0 }, op2: { dt: 0, mul: 1, tl: 0, ar: 1, d1r: 1, d2r: 1, sl: 1, rr: 1, ssg: 0 }, op3: { dt: 0, mul: 1, tl: 0, ar: 1, d1r: 1, d2r: 1, sl: 1, rr: 1, ssg: 0 }, op4: { dt: 0, mul: 1, tl: 0, ar: 1, d1r: 1, d2r: 1, sl: 1, rr: 1, ssg: 0 }`, "E_RANGE"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			if got := compileCode(t, fmt.Sprintf(base, test.body)); got != test.code {
+				t.Fatalf("code = %s, want %s", got, test.code)
+			}
+		})
 	}
 }
 

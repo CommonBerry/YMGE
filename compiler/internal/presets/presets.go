@@ -4,6 +4,7 @@
 package presets
 
 import (
+	"fmt"
 	"sort"
 
 	"ymge/internal/bym"
@@ -110,6 +111,17 @@ var catalogue = map[string]bym.Preset{
 			op(7, 15, 22, 31, 31, 23, 15, 15, 0),
 		},
 	},
+	"metal": {
+		Algo: 7,
+		FB:   5,
+		Pan:  3,
+		Ops: [4]bym.Operator{
+			op(1, 3, 38, 31, 18, 8, 4, 10, 0),
+			op(0, 2, 24, 31, 16, 7, 3, 9, 0),
+			op(2, 5, 32, 31, 20, 9, 5, 11, 0),
+			op(0, 1, 12, 31, 14, 5, 2, 8, 0),
+		},
+	},
 }
 
 // Lookup returns the preset for a style name.
@@ -129,4 +141,16 @@ func Names() []string {
 	}
 	sort.Strings(names)
 	return names
+}
+
+// Validate checks every catalogue entry against the YM2612 register ranges.
+// The catalogue is hand-written, so this catches a bad patch before it reaches
+// a song. It returns the first offending style, in sorted name order.
+func Validate() error {
+	for _, name := range Names() {
+		if err := catalogue[name].Validate(); err != nil {
+			return fmt.Errorf("style %q: %w", name, err)
+		}
+	}
+	return nil
 }

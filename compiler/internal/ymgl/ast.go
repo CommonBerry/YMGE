@@ -1,5 +1,7 @@
 package ymgl
 
+import "ymge/internal/bym"
+
 // File is the parsed .ymgl document.
 type File struct {
 	Metadata    *Metadata
@@ -18,11 +20,12 @@ type Metadata struct {
 	Pos          Position
 }
 
-// Instrument maps an alias to a style name.
+// Instrument maps an alias to either a catalogue style or an explicit FM patch.
 type Instrument struct {
-	Name  string
-	Style string
-	Pos   Position
+	Name   string
+	Style  string
+	Preset *bym.Preset
+	Pos    Position
 }
 
 // Track is a group of channels played simultaneously.

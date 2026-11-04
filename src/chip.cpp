@@ -57,6 +57,24 @@ namespace bym
     Chip::reset () noexcept
     {
       chip_.reset ();
+
+      /* ym2612::reset() only clears the registers, channels and operators; the
+       * envelope counter and LFO clocks keep running. Restore the cold image so
+       * a restart reproduces the first playback bit for bit. The very first
+       * reset creates that image; later ones only read it. */
+      if (cold_state_ready_)
+        {
+          ymfm::ymfm_saved_state state (cold_state_, false);
+          chip_.save_restore (state);
+        }
+      else
+        {
+          cold_state_.clear ();
+          ymfm::ymfm_saved_state state (cold_state_, true);
+          chip_.save_restore (state);
+          cold_state_ready_ = true;
+        }
+
       ring_left_.fill (0);
       ring_right_.fill (0);
       input_index_ = kHalf;
