@@ -44,6 +44,32 @@ build/libbym.a  runtime para embutir no jogo
 Variáveis úteis: `BUILD_DIR` (padrão `build/`) e `BUILD_TYPE` (padrão
 `Release`).
 
+### Pacote SDK
+
+Para distribuir o runtime e as ferramentas sem o código-fonte:
+
+```sh
+./scripts/package.sh
+# dist/ymge-0.1.0-linux-x86_64.tar.gz
+```
+
+The archive is relocatable and contains `bin/`, `lib/libbym.a`,
+`lib/libymfm.a`, `include/bym/`, `examples/`, `docs/`, `README.md`,
+`CHANGELOG.md`, `VERSION`, `LICENSE`, `LICENSE-THE-XENONS-RUINS.md` e
+`LICENSE-ymfm.txt`.
+Um projeto externo compila com:
+
+```sh
+c++ -std=c++20 -I/pacote/include jogo.cpp \
+    -L/pacote/lib -lbym -lymfm -o jogo
+```
+
+O script empacota a plataforma atual (rode-o em Linux, macOS e Windows para
+gerar cada arquivo). Os binários Go também podem ser cross-compilados
+separadamente com `GOOS`/`GOARCH`; o runtime C++ precisa ser compilado
+nativamente. A matriz de plataformas e o checklist completo estão em
+[`RELEASE.md`](RELEASE.md).
+
 ---
 
 ## 3. Caminho A — música em `.ymgl`
@@ -193,6 +219,7 @@ gerar texto.
 ./scripts/ci.sh         # build com -Werror, -race e ASan/UBSan
 ./scripts/fuzz.sh       # fuzz dos parsers .ymgl/.ymas e do loader .bym
 ./scripts/sanitize.sh   # AddressSanitizer + UBSan isolados
+./scripts/package.sh    # gera o pacote SDK em dist/
 
 # Atalhos individuais
 ctest --test-dir build --output-on-failure

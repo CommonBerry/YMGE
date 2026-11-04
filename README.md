@@ -55,6 +55,39 @@ build/bymplay       live playback, WAV render and --tone smoke test
 Override the directories with `BUILD_DIR` and `BUILD_TYPE` if needed. The
 step-by-step walkthrough is in [`docs/QUICKSTART.md`](docs/QUICKSTART.md).
 
+### 1b. Build an SDK package
+
+```sh
+./scripts/package.sh
+# dist/ymge-0.1.0-linux-x86_64.tar.gz
+```
+
+The archive is relocatable and contains:
+
+```
+bin/            ymglc, ymas, bymdump, bymplay, bymbench
+lib/            libbym.a, libymfm.a
+include/bym/    public headers
+examples/       official .ymgl/.ymas songs
+docs/           FORMAT, NOTES, AUDIO, QUICKSTART, VERSIONING, RELEASE, ROADMAP
+README.md, CHANGELOG.md, VERSION, LICENSE, LICENSE-THE-XENONS-RUINS.md,
+LICENSE-ymfm.txt
+```
+
+`libbym` is static and links `ymfm` privately, so consumers link both archives
+in this order:
+
+```sh
+c++ -std=c++20 -I/path/to/include game.cpp \
+    -L/path/to/lib -lbym -lymfm -o game
+```
+
+The script packages the current platform (run it on Linux, macOS and Windows
+to produce each archive). The Go tools can also be cross-compiled separately
+with `GOOS`/`GOARCH`; the C++ runtime must be built natively or with a matching
+cross toolchain. See [`docs/RELEASE.md`](docs/RELEASE.md) for the platform
+matrix.
+
 ### 2. Compile a song
 
 ```sh
@@ -115,6 +148,22 @@ is a 52-bar piece in D major at 138 BPM: intro, theme, variation, development,
 a warm bridge, climactic return and outro, looping back to the theme. Its
 composition notes, FM instrument table and channel allocation are in
 [`docs/THE-XENONS-RUINS.md`](docs/THE-XENONS-RUINS.md).
+
+### Official examples
+
+| File | What it demonstrates |
+|---|---|
+| `clean.ymgl` | smallest complete song (one channel) |
+| `demo.ymgl` | bass, lead and drums with `style` presets |
+| `neon-drive.ymgl` | six channels, 16 bars, per-channel pan |
+| `preset-showcase.ymgl` | every built-in FM style in isolation |
+| `the-xenons-ruins.ymgl` | full 52-bar main theme with loop |
+| `hello.ymas` | hand-written `.ymas`, no `ymglc` |
+| `raw.ymas` | `reg` escape hatch for raw YM2612 registers |
+| `six.ymas` | six simultaneous FM channels (worst-case CPU) |
+
+Every example is compiled and validated by `scripts/test.sh`, and its `.bym`
+bytes plus rendered PCM hash are pinned in `tests/golden/`.
 
 ---
 
@@ -392,6 +441,8 @@ measures 1.42–1.44 % of one core, i.e. ~69–71× real time at 44.1, 48 and
 ```
 YMGE/
 ├── AGENTS.md / PLANO.md / TODO.md   project guidance and roadmap
+├── CHANGELOG.md / LICENSE           release notes and MIT license
+├── LICENSE-THE-XENONS-RUINS.md      Source Available exception for the song
 ├── include/bym/                     public API (format, engine, notes)
 ├── src/                             loader, VM, engine, ymfm bridge
 ├── third_party/ymfm/                vendored emulator (pinned)
@@ -403,7 +454,8 @@ YMGE/
 ├── tests/{cpp,golden,go}
 ├── docs/                            FORMAT, NOTES, AUDIO, QUICKSTART, ADRs
 └── scripts/                         build.sh, test.sh, render.sh, fuzz.sh,
-                                     sanitize.sh, update-goldens.sh, ci.sh
+                                     sanitize.sh, package.sh, update-goldens.sh,
+                                     ci.sh
 ```
 
 ---
@@ -416,13 +468,22 @@ YMGE/
 - ✅ 9 built-in FM styles, retrigger handling, performance within budget
 - ✅ `bymdump` and byte-identical `.bym → .ymas → .bym` round-trip
 - ✅ live playback and offline WAV rendering in `bymplay`
+- ✅ **v0.1.0**: goldens, fuzz, ASan/UBSan, SDK packaging and release docs
 
-See [`TODO.md`](TODO.md) for the full task list and [`PLANO.md`](PLANO.md)
-for the architecture and roadmap.
+See [`CHANGELOG.md`](CHANGELOG.md) for the release notes,
+[`docs/VERSIONING.md`](docs/VERSIONING.md) for the version policy,
+[`docs/RELEASE.md`](docs/RELEASE.md) for the checklist and
+[`docs/ROADMAP.md`](docs/ROADMAP.md) for what comes next. The full task list is
+in [`TODO.md`](TODO.md) and the architecture in [`PLANO.md`](PLANO.md).
 
 ---
 
 ## License
 
-The project itself has no license file yet. The vendored `ymfm` emulator keeps
-its own license in `third_party/ymfm/`.
+YMGE is released under the [MIT License](LICENSE). The exception is **The
+Xenon's Ruins** composition and its derived materials, which are **Source
+Available** under
+[`LICENSE-THE-XENONS-RUINS.md`](LICENSE-THE-XENONS-RUINS.md): they may only be
+used as part of the YMGE project and may not be reused in other projects or
+forks. The vendored `ymfm` emulator keeps its own BSD-3-Clause license in
+`third_party/ymfm/`.

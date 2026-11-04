@@ -1,7 +1,7 @@
 # Áudio — emulador, reamostragem e orçamento
 
-**Fase:** F5 (áudio integrado) · F8 (QA e benchmark final)
-**Data:** 2026-11-02 (medições F5) · 2026-11-04 (benchmark F8)
+**Fase:** F5 (áudio integrado) · F8 (QA e benchmark final) · F9 (release v0.1.0)
+**Data:** 2026-11-02 (medições F5) · 2026-11-04 (benchmark F8 e release)
 **Hardware de referência:** x86_64, GCC 16.2, build `Release` (`-O3` via CMake), Ninja.
 
 ## 1. Clock e taxa nativa

@@ -1,7 +1,12 @@
 cmake_minimum_required(VERSION 3.20)
 
+# Single source of truth for the release version: the same file is embedded by
+# the Go tools (compiler/internal/version) and read here for libbym.
+file(READ "${CMAKE_CURRENT_SOURCE_DIR}/compiler/internal/version/VERSION" YMGE_VERSION_RAW)
+string(STRIP "${YMGE_VERSION_RAW}" YMGE_VERSION)
+
 project(YMGE
-  VERSION 0.1.0
+  VERSION ${YMGE_VERSION}
   DESCRIPTION "YMGL / YMAS / BYM audio ecosystem"
   LANGUAGES CXX)
 
@@ -13,6 +18,8 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
   set(CMAKE_BUILD_TYPE "Debug" CACHE STRING "Build type" FORCE)
 endif()
+
+include(GNUInstallDirs)
 
 option(YMGE_BUILD_TESTS "Build and register tests" ON)
 option(YMGE_WARNINGS_AS_ERRORS "Treat warnings as errors" OFF)
@@ -66,6 +73,7 @@ target_link_libraries(bym
     ymfm)
 
 target_compile_features(bym PUBLIC cxx_std_20)
+target_compile_definitions(bym PRIVATE YMGE_VERSION="${PROJECT_VERSION}")
 bym_enable_warnings(bym)
 
 # ---------------------------------------------------------------------------
@@ -111,6 +119,24 @@ target_include_directories(bymbench
     ${CMAKE_CURRENT_SOURCE_DIR}/tools)
 
 bym_enable_warnings(bymbench)
+
+# ---------------------------------------------------------------------------
+# Install (SDK layout: bin/, lib/, include/bym/)
+# ---------------------------------------------------------------------------
+
+install(TARGETS bym
+  ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR})
+
+# libbym is static and links ymfm privately, so consumers must link both
+# archives. Ship libymfm.a next to libbym.a and document the link line.
+install(TARGETS ymfm
+  ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR})
+
+install(DIRECTORY include/
+  DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+
+install(TARGETS bymplay bymbench
+  RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 
 # ---------------------------------------------------------------------------
 # Tests

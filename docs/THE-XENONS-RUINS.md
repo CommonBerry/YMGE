@@ -1,5 +1,11 @@
 # THE XENON'S RUINS — Main Theme
 
+> **Licença:** os materiais desta composição são **Source Available** e não
+> estão cobertos pela licença MIT do restante do YMGE. O uso é permitido
+> apenas dentro do projeto YMGE; não é permitido reutilizar a composição em
+> outros projetos nem em forks. Veja
+> [`LICENSE-THE-XENONS-RUINS.md`](../LICENSE-THE-XENONS-RUINS.md).
+
 Composição original para o chip **YM2612** (Sega Mega Drive / Genesis), escrita
 em `.ymgl` e entregue no pipeline do projeto:
 

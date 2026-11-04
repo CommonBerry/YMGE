@@ -545,10 +545,16 @@ gerada por fórmula inteira. O byte `0x00` é `rest`, nunca nota.
 
 ## 9. Versionamento
 
+YMGE separa a versão da **release** (`0.1.0`) das versões dos **formatos**.
+A política completa está em [`VERSIONING.md`](VERSIONING.md).
+
 - `.ymas` declara `format 1`; `ymas` rejeita versões que não conhece.
 - `.bym` tem `version = 1` e magic `BYM1`.
-- `libbym` rejeita versões diferentes de `1` no v0.1.
-- Adições compatíveis (ex.: novos presets) não mudam a versão.
+- `libbym` 0.1.x aceita somente `version 1` e rejeita 0, 2, 255 e qualquer
+  outro valor com `LoadError::version`.
+- A versão da release vem de `compiler/internal/version/VERSION`, lida pelo
+  CMake (`libbym`) e embutida pelo Go (`ymglc`/`ymas`/`bymdump`).
+- Adições compatíveis (ex.: novos presets) não mudam a versão de formato.
 - Mudança de layout, opcode ou semântica exige `version 2` e novo magic
   (`BYM2`), mantendo o loader antigo disponível.
 
@@ -556,10 +562,10 @@ gerada por fórmula inteira. O byte `0x00` é `rest`, nunca nota.
 
 ## 10. Checklist de conformidade
 
-- [ ] `.ymas` escrito à mão monta sem edição.
-- [ ] `.ymgl` compila para `.ymas` que monta sem edição.
-- [ ] `.bym → .ymas → .bym` é byte-idêntico.
-- [ ] Campos multibyte são little-endian em x86_64 e ARM.
-- [ ] Loader rejeita offsets, opcodes e versões inválidos.
-- [ ] `note`/`rest` custam 0 ticks; só `wait` avança o relógio.
-- [ ] Nenhuma alocação no `render()`.
+- [x] `.ymas` escrito à mão monta sem edição.
+- [x] `.ymgl` compila para `.ymas` que monta sem edição.
+- [x] `.bym → .ymas → .bym` é byte-idêntico.
+- [x] Campos multibyte são little-endian em x86_64 e ARM.
+- [x] Loader rejeita offsets, opcodes e versões inválidos.
+- [x] `note`/`rest` custam 0 ticks; só `wait` avança o relógio.
+- [x] Nenhuma alocação no `render()`.

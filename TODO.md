@@ -200,12 +200,12 @@
 
 ## F9 — Release v0.1 / SDK
 
-- [ ] **T9.1** Versionamento semântico do formato, do `.ymas` e da lib — `P1` `S`
-- [ ] **T9.2** Empacotamento: `ymglc`/`ymas` (Linux/macOS/Windows), `libbym` estática + headers — `P1` `M`
-- [ ] **T9.3** README + QUICKSTART + FORMAT + AUDIO — `P0` `M`
-- [ ] **T9.4** Exemplos oficiais (mínimo 3, incluindo um `.ymas` manual) — `P1` `M`
-- [ ] **T9.5** Checklist de release, changelog e tag `v0.1` — `P1` `S`
-- [ ] **T9.6** Roadmap v0.2 — `P2` `S`
+- [x] **T9.1** Versionamento semântico do formato, do `.ymas` e da lib — `P1` `S`
+- [x] **T9.2** Empacotamento: `ymglc`/`ymas` (Linux/macOS/Windows), `libbym` estática + headers — `P1` `M`
+- [x] **T9.3** README + QUICKSTART + FORMAT + AUDIO — `P0` `M`
+- [x] **T9.4** Exemplos oficiais (mínimo 3, incluindo um `.ymas` manual) — `P1` `M`
+- [x] **T9.5** Checklist de release, changelog e tag `v0.1.0` — `P1` `S`
+- [x] **T9.6** Roadmap v0.2 — `P2` `S`
 
 **Saída:** um dev externo consegue usar o SDK seguindo apenas a documentação.
 
@@ -229,24 +229,24 @@
 
 ## Critérios de aceite do v0.1
 
-- [ ] `ymglc` compila os exemplos sem warnings, com saída determinística
-- [ ] Todo `.ymas` emitido pelo `ymglc` monta sem edição manual
-- [ ] Um `.ymas` escrito à mão (com `reg`) monta e toca
-- [ ] `bymdump` + `ymas` reproduzem o `.bym` byte-a-byte
-- [ ] `libbym` renderiza 60 s de áudio sem alocação, lock ou estalo
-- [ ] Loop infinito sem drift perceptível
-- [ ] CPU ≤ 5% de um core por instância a 48 kHz (medido)
-- [ ] Loader rejeita 100% dos casos do corpus de fuzz
-- [ ] ASan/UBSan limpos e CI verde
-- [ ] Documentação permite uso ponta a ponta sem contato com os autores
+- [x] `ymglc` compila os exemplos sem warnings, com saída determinística
+- [x] Todo `.ymas` emitido pelo `ymglc` monta sem edição manual
+- [x] Um `.ymas` escrito à mão (com `reg`) monta e toca
+- [x] `bymdump` + `ymas` reproduzem o `.bym` byte-a-byte
+- [x] `libbym` renderiza 60 s de áudio sem alocação, lock ou estalo
+- [x] Loop infinito sem drift perceptível
+- [x] CPU ≤ 5% de um core por instância a 48 kHz (medido)
+- [x] Loader rejeita 100% dos casos do corpus de fuzz
+- [x] ASan/UBSan limpos e CI verde
+- [x] Documentação permite uso ponta a ponta sem contato com os autores
 
 ---
 
 ## Riscos ativos (acompanhar semanalmente)
 
-- [ ] Validar segmentação de `ymfm` por tick (risco de estalo) — dono: F5
-- [ ] Validar reamostragem 53 267 → 48 000 (risco de alias) — dono: F5
-- [ ] Confirmar zero-alloc no render em build Release — dono: F4
-- [ ] Evitar drift compilador↔runtime via goldens — dono: F2/F3/F8
-- [ ] Evitar divergência entre `ymglc` e `ymas` (encoding único) — dono: F3
-- [ ] Fechar decisões de estéreo/panning antes de F6 — dono: F1
+- [x] Validar segmentação de `ymfm` por tick (risco de estalo) — dono: F5
+- [x] Validar reamostragem 53 267 → 48 000 (risco de alias) — dono: F5
+- [x] Confirmar zero-alloc no render em build Release — dono: F4
+- [x] Evitar drift compilador↔runtime via goldens — dono: F2/F3/F8
+- [x] Evitar divergência entre `ymglc` e `ymas` (encoding único) — dono: F3
+- [x] Fechar decisões de estéreo/panning antes de F6 — dono: F1
