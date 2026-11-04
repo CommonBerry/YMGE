@@ -31,30 +31,29 @@ You can skip `.ymgl` entirely and write `.ymas` by hand.
 ### Requirements
 
 - CMake ≥ 3.20 and a C++20 compiler (GCC/Clang)
-- Go ≥ 1.22 (for the `ymglc` and `ymas` tools)
+- Go ≥ 1.22 (for the `ymglc`, `ymas` and `bymdump` tools)
+- ALSA development headers for live playback (optional; `--wav` works without)
 - Ninja (optional, but recommended)
 
 ### 1. Build
 
 ```sh
-cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
-cmake --build build -j
-
-# The two text tools live in the Go module.
-(cd compiler && go build -o ../build/ymglc ./cmd/ymglc)
-(cd compiler && go build -o ../build/ymas  ./cmd/ymas)
+./scripts/build.sh
 ```
 
-This produces:
+This builds both toolchains into `build/`:
 
 ```
 build/libbym.a      static runtime library
 build/ymglc         .ymgl -> .ymas (and optional .bym)
 build/ymas          .ymas -> .bym
+build/bymdump       .bym -> readable .ymas
 build/bymbench      render .bym to a WAV file / benchmark it
-build/bymplay       ymfm smoke test (--tone)
-build/bymdump       .bym disassembler (stub, see status)
+build/bymplay       live playback, WAV render and --tone smoke test
 ```
+
+Override the directories with `BUILD_DIR` and `BUILD_TYPE` if needed. The
+step-by-step walkthrough is in [`docs/QUICKSTART.md`](docs/QUICKSTART.md).
 
 ### 2. Compile a song
 
@@ -79,10 +78,23 @@ reassemble:
 ### 3. Render and listen
 
 ```sh
-./build/bymbench --seconds 10 --wav /tmp/demo.wav /tmp/demo.bym
+# Live playback through the default ALSA device (Ctrl+C stops)
+./build/bymplay /tmp/demo.bym
+
+# Offline render: one pass from entry to end
+./build/bymplay --wav /tmp/demo.wav /tmp/demo.bym
+
+# Looping excerpt
+./build/bymplay --wav /tmp/demo-loop.wav --seconds 30 --loop /tmp/demo.bym
 ```
 
-`bymbench` prints the render cost and writes a stereo 16-bit WAV:
+`--wav` writes a stereo 16-bit WAV at 48 kHz by default (`--rate` changes it).
+Files with the loop flag still render a single pass unless `--seconds` is
+given. Use `bymbench` when the render cost is what matters:
+
+```sh
+./build/bymbench --seconds 10 --wav /tmp/demo.wav /tmp/demo.bym
+```
 
 ```
 best: 19.877 ms/run, 100.6x realtime, 0.99% of one core
@@ -94,6 +106,7 @@ A larger, six-channel example (Neon Drive, 16 bars):
 
 ```sh
 ./build/ymglc --bym examples/neon-drive.ymgl -o /tmp/neon.bym
+./build/bymplay --wav /tmp/neon.wav /tmp/neon.bym
 ./build/bymbench --seconds 30 --wav /tmp/neon.wav /tmp/neon.bym
 ```
 
@@ -314,8 +327,9 @@ Panning is per channel via register `0xB4`.
 | `ymglc [flags] FILE.ymgl` | `-o PATH`, `--bym`, `--check`, `--dump`, `--version` |
 | `ymas [flags] FILE.ymas` | `-o PATH`, `--check`, `--dump`, `--version` |
 | `bymbench [opts] FILE.bym` | `--rate N`, `--seconds N`, `--repeat N`, `--wav FILE`, `--loop` |
+| `bymplay [opts] FILE.bym` | live ALSA playback; `--wav FILE`, `--rate N`, `--seconds N`, `--tail N`, `--repeat N`, `--loop`, `--no-loop` |
 | `bymplay --tone` | `-o FILE`, `--seconds N` — raw ymfm smoke test |
-| `bymdump FILE.bym` | planned disassembler (currently a stub) |
+| `bymdump [flags] FILE.bym` | `-o PATH`, `--check` — `.bym` → readable `.ymas` |
 
 Output paths default from the input extension, and `-` means stdout, e.g.:
 
@@ -328,19 +342,21 @@ Output paths default from the input extension, and `-` means stdout, e.g.:
 ## Testing
 
 ```sh
-# C++ unit/audio/fuzz/alloc tests + smoke tests
-ctest --test-dir build --output-on-failure
+# Build + all tests + validation of every example
+./scripts/test.sh
 
-# Go compiler tests
+# Individual suites
+ctest --test-dir build --output-on-failure
 (cd compiler && go test ./...)
 
-# Everything, including a warnings-as-errors build and a WAV smoke test
+# Warnings-as-errors build and a WAV smoke test
 ./scripts/ci.sh
 ```
 
 Test coverage includes the loader/validator, VM register traces, tick timing,
 loop behavior, note LUTs, audio rate/continuity, zero allocation on `render`,
-allocation instrumentation, and a `.bym` fuzz corpus.
+allocation instrumentation, a `.bym` fuzz corpus, and the byte-identical
+`.bym → .ymas → .bym` round-trip through `bymdump`.
 
 ---
 
@@ -369,14 +385,14 @@ YMGE/
 ├── include/bym/                     public API (format, engine, notes)
 ├── src/                             loader, VM, engine, ymfm bridge
 ├── third_party/ymfm/                vendored emulator (pinned)
-├── compiler/                        Go module: ymglc + ymas
-│   ├── cmd/ymglc, cmd/ymas
+├── compiler/                        Go module: ymglc, ymas, bymdump
+│   ├── cmd/{ymglc,ymas,bymdump}
 │   └── internal/{ymgl,ymas,bym,notes,presets}
-├── tools/{bymplay,bymdump,bymbench}
+├── tools/{bymplay,bymbench}
 ├── examples/                        .ymgl and hand-written .ymas
 ├── tests/{cpp,golden,go}
-├── docs/                            FORMAT, NOTES, AUDIO, ADRs
-└── scripts/ci.sh
+├── docs/                            FORMAT, NOTES, AUDIO, QUICKSTART, ADRs
+└── scripts/                         build.sh, test.sh, render.sh, ci.sh
 ```
 
 ---
@@ -387,8 +403,8 @@ YMGE/
 - ✅ `libbym`: loader, VM, sample-accurate clock, loop, zero-alloc `render`
 - ✅ YM2612 emulation via `ymfm` with internal resampling and per-channel pan
 - ✅ 9 built-in FM styles, retrigger handling, performance within budget
-- 🚧 `bymdump` / `.bym → .ymas` round-trip (F7)
-- 🚧 live playback in `bymplay` (F7)
+- ✅ `bymdump` and byte-identical `.bym → .ymas → .bym` round-trip
+- ✅ live playback and offline WAV rendering in `bymplay`
 
 See [`TODO.md`](TODO.md) for the full task list and [`PLANO.md`](PLANO.md)
 for the architecture and roadmap.

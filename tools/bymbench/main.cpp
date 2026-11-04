@@ -11,6 +11,7 @@
 #include "bym/engine.hpp"
 #include "bym/format.hpp"
 #include "bym/version.hpp"
+#include "common/wav.hpp"
 
 namespace
 {
@@ -130,60 +131,6 @@ namespace
     return true;
   }
 
-  std::vector<std::uint8_t>
-  read_file (const std::string &path)
-  {
-    std::ifstream input (path, std::ios::binary);
-    if (!input)
-      return {};
-
-    return std::vector<std::uint8_t> (
-      std::istreambuf_iterator<char> (input),
-      std::istreambuf_iterator<char> ());
-  }
-
-  void
-  write_u16 (std::ofstream &out, std::uint16_t value)
-  {
-    const char bytes[2] = {
-      static_cast<char> (value & 0xff),
-      static_cast<char> ((value >> 8) & 0xff)
-    };
-    out.write (bytes, 2);
-  }
-
-  void
-  write_u32 (std::ofstream &out, std::uint32_t value)
-  {
-    const char bytes[4] = {
-      static_cast<char> (value & 0xff),
-      static_cast<char> ((value >> 8) & 0xff),
-      static_cast<char> ((value >> 16) & 0xff),
-      static_cast<char> ((value >> 24) & 0xff)
-    };
-    out.write (bytes, 4);
-  }
-
-  bool
-  write_wav_header (std::ofstream &out, std::uint32_t rate,
-                    std::uint32_t data_bytes)
-  {
-    out.write ("RIFF", 4);
-    write_u32 (out, 36 + data_bytes);
-    out.write ("WAVE", 4);
-    out.write ("fmt ", 4);
-    write_u32 (out, 16);
-    write_u16 (out, 1);            /* PCM */
-    write_u16 (out, 2);            /* stereo */
-    write_u32 (out, rate);
-    write_u32 (out, rate * 4);     /* byte rate */
-    write_u16 (out, 4);            /* block align */
-    write_u16 (out, 16);           /* bits per sample */
-    out.write ("data", 4);
-    write_u32 (out, data_bytes);
-    return out.good ();
-  }
-
   bool
   write_wav (bym::Engine &engine, const std::string &path,
              std::uint32_t rate, std::uint64_t frames)
@@ -203,8 +150,8 @@ namespace
         return false;
       }
 
-    if (!write_wav_header (out, rate,
-                           static_cast<std::uint32_t> (data_bytes)))
+    if (!bym_tools::write_wav_header (
+          out, rate, static_cast<std::uint32_t> (data_bytes)))
       return false;
 
     std::vector<std::int16_t> buffer (2 * std::size_t (kBlockFrames), 0);
@@ -218,7 +165,8 @@ namespace
         engine.render (buffer.data (), chunk);
 
         for (std::uint32_t i = 0; i < 2 * chunk; ++i)
-          write_u16 (out, static_cast<std::uint16_t> (buffer[i]));
+          bym_tools::write_u16 (out,
+                                static_cast<std::uint16_t> (buffer[i]));
 
         done += chunk;
       }
@@ -230,7 +178,8 @@ namespace
   bool
   run (const Options &options)
   {
-    const std::vector<std::uint8_t> bytes = read_file (options.input);
+    const std::vector<std::uint8_t> bytes =
+      bym_tools::read_file (options.input);
     if (bytes.empty ())
       {
         std::fprintf (stderr, "cannot read '%s'\n", options.input.c_str ());

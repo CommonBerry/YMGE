@@ -220,5 +220,6 @@ reamostrador do runtime.
   necessário.
 - Criar variações de zona (Seaside Domes, Crystal Caves, Old Machines) a
   partir do mesmo motivo.
-- Quando `bymdump`/round-trip (F7) estiverem prontos, validar a ida e volta
-  `.bym → .ymas → .bym` também para esta peça.
+- O round-trip `.bym → .ymas → .bym` desta peça já é validado pelo teste
+  `TestRoundTripCompiledYmgl` e pode ser inspecionado com:
+  `./build/bymdump xenon.bym -o volta.ymas && ./build/ymas volta.ymas -o volta.bym`.

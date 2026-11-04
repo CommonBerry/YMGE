@@ -16,6 +16,7 @@ endif()
 
 option(YMGE_BUILD_TESTS "Build and register tests" ON)
 option(YMGE_WARNINGS_AS_ERRORS "Treat warnings as errors" OFF)
+option(YMGE_ENABLE_ALSA "Enable live playback in bymplay through ALSA" ON)
 
 function(bym_enable_warnings target)
   if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
@@ -66,16 +67,24 @@ target_link_libraries(bymplay
     bym
     ymfm)
 
-bym_enable_warnings(bymplay)
-
-add_executable(bymdump
-  tools/bymdump/main.cpp)
-
-target_link_libraries(bymdump
+target_include_directories(bymplay
   PRIVATE
-    bym)
+    ${CMAKE_CURRENT_SOURCE_DIR}/tools)
 
-bym_enable_warnings(bymdump)
+if(YMGE_ENABLE_ALSA)
+  find_path(ALSA_INCLUDE_DIR alsa/asoundlib.h)
+  find_library(ALSA_LIBRARY asound)
+
+  if(ALSA_INCLUDE_DIR AND ALSA_LIBRARY)
+    target_include_directories(bymplay PRIVATE ${ALSA_INCLUDE_DIR})
+    target_link_libraries(bymplay PRIVATE ${ALSA_LIBRARY})
+    target_compile_definitions(bymplay PRIVATE BYM_HAVE_ALSA=1)
+  else()
+    message(STATUS "ALSA not found: bymplay will only support --wav/--tone")
+  endif()
+endif()
+
+bym_enable_warnings(bymplay)
 
 add_executable(bymbench
   tools/bymbench/main.cpp)
@@ -83,6 +92,10 @@ add_executable(bymbench
 target_link_libraries(bymbench
   PRIVATE
     bym)
+
+target_include_directories(bymbench
+  PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/tools)
 
 bym_enable_warnings(bymbench)
 
@@ -188,4 +201,15 @@ if(YMGE_BUILD_TESTS)
             -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/check_wav.cmake)
 
   set_tests_properties(smoke_tone_wav PROPERTIES DEPENDS smoke_tone)
+
+  add_test(NAME smoke_bym_wav
+    COMMAND bymplay --wav ${CMAKE_CURRENT_BINARY_DIR}/smoke_bym.wav
+            ${CMAKE_CURRENT_SOURCE_DIR}/compiler/internal/ymas/testdata/hello.bym)
+
+  add_test(NAME smoke_bym_wav_check
+    COMMAND ${CMAKE_COMMAND}
+            -DWAV=${CMAKE_CURRENT_BINARY_DIR}/smoke_bym.wav
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/check_wav.cmake)
+
+  set_tests_properties(smoke_bym_wav_check PROPERTIES DEPENDS smoke_bym_wav)
 endif()

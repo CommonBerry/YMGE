@@ -15,6 +15,7 @@
 - [x] Implementar **F3** (`ymas`: `.ymas` → `.bym`)
 - [x] Implementar **F4** (`libbym`) — loader, VM, timing, loop, zero alocação
 - [x] Implementar **F5** (ponte `ymfm` + reamostragem + testes de áudio)
+- [x] Implementar **F7** (`bymplay`, `bymdump`, round-trip, scripts e quickstart)
 
 ## Bloqueios de decisão (antes da F1)
 
@@ -168,13 +169,13 @@
 
 **Objetivo:** ciclo escrever → compilar → montar → ouvir → depurar rápido.
 
-- [ ] **T7.1** `bymplay`: tocar `.bym` (ALSA/miniaudio) — `P1` `M`
-- [ ] **T7.2** `bymplay --wav`: render offline (taxa, duração, repetições de loop) — `P0` `M`
-- [ ] **T7.3** `bymdump`: disassembler `.bym` → `.ymas` legível — `P1` `L`
-- [ ] **T7.4** Teste de round-trip `.bym → .ymas → .bym` byte-idêntico — `P0` `M`
-- [ ] **T7.5** `ymglc --check` (só valida) e `--dump` (AST/eventos) — `P2` `S`
-- [ ] **T7.6** Scripts/tarefas (`scripts/build.sh`, `test.sh`, `render.sh`) — `P1` `S`
-- [ ] **T7.7** `docs/QUICKSTART.md` com os dois caminhos (`.ymgl` e `.ymas`) — `P1` `M`
+- [x] **T7.1** `bymplay`: tocar `.bym` (ALSA/miniaudio) — `P1` `M`
+- [x] **T7.2** `bymplay --wav`: render offline (taxa, duração, repetições de loop) — `P0` `M`
+- [x] **T7.3** `bymdump`: disassembler `.bym` → `.ymas` legível — `P1` `L`
+- [x] **T7.4** Teste de round-trip `.bym → .ymas → .bym` byte-idêntico — `P0` `M`
+- [x] **T7.5** `ymglc --check` (só valida) e `--dump` (AST/eventos) — `P2` `S`
+- [x] **T7.6** Scripts/tarefas (`scripts/build.sh`, `test.sh`, `render.sh`) — `P1` `S`
+- [x] **T7.7** `docs/QUICKSTART.md` com os dois caminhos (`.ymgl` e `.ymas`) — `P1` `M`
 
 **Saída:** fluxo completo documentado e reproduzível em uma máquina limpa.
 

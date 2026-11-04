@@ -91,11 +91,12 @@ Ao receber tarefas para gerar, refatorar ou corrigir códigos deste projeto, voc
 ## 🎯 5. Próximos Passos Imediatos para Desenvolvimento
 
 Caso o usuário solicite um avanço autônomo, priorize a árvore de tarefas abaixo:
-1. Fechar `docs/FORMAT.md` dos 3 formatos (F1) — **em progresso**.
-2. Implementar `ymglc` (`.ymgl` → `.ymas`).
-3. Implementar `ymas` (`.ymas` → `.bym`) com fonte única de encoding.
-4. Desenhar a classe C++ de ponte entre a decodificação de opcodes do `.bym` e os métodos `m_chip->write()` do `ymfm`.
-5. Garantir round-trip `.bym ↔ .ymas` e zero alocação no `render()`.
+1. ~~Fechar `docs/FORMAT.md` (F1)~~ — concluído.
+2. ~~Implementar `ymglc` e `ymas` com fonte única de encoding~~ — concluído.
+3. ~~Desenhar a ponte C++ entre o `.bym` e os `m_chip->write()` do `ymfm`~~ — concluído.
+4. ~~Garantir round-trip `.bym ↔ .ymas` e zero alocação no `render()`~~ — concluído (F7).
+5. Avançar **F8** (QA, robustez e performance): sanitizers, fuzz contínuo,
+   endianness, matriz de taxas e benchmark final.
 
 ## 6. Code Design
 Use a formatação de código do projeto GNU

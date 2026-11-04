@@ -44,7 +44,7 @@ escrever `.ymas` diretamente. O único contrato com o runtime continua sendo o
 
 | Área | Estado | Gap |
 |---|---|---|
-| Build | `CMakeLists.txt` com lib `bym`, `bymplay`, `bymdump` e `ctest` | falta `install`/empacotamento (F9) |
+| Build | `CMakeLists.txt` com lib `bym`, `bymplay`, `bymbench` e `ctest`; `bymdump` no módulo Go | falta `install`/empacotamento (F9) |
 | Código | `main.cpp` template removido | sem parser, sem assembler, sem runtime |
 | Emulador | `ymfm` vendorizado e tocando (F0) | falta a ponte completa na `libbym` (F5) |
 | Especificação | apenas conceitual no `AGENTS.md` | fechar `.ymgl`, `.ymas` e `.bym` (F1) |
@@ -67,7 +67,7 @@ Conclusão: **F0 concluída** — build limpo com warnings-as-errors, `ymfm` emi
 | `ymas` | Go (≥1.22) | assembler `.ymas` → `.bym` | máquina do dev / build (offline) |
 | `libbym` | C++20 | lib estática + headers | engine do jogo (runtime) |
 | `bymplay` | C++20 | CLI de playback/WAV | dev/QA |
-| `bymdump` | C++20 | disassembler `.bym` → `.ymas` | dev/QA |
+| `bymdump` | Go | disassembler `.bym` → `.ymas` | dev/QA |
 | `ymfm` | C++ (vendorizado) | emulador YM2612 | embutido na `libbym` |
 
 ### 3.2 Fronteiras
@@ -516,12 +516,13 @@ YMGE/
 ├── src/                    # loader, vm, engine, ymfm_backend, resampler, presets
 ├── third_party/ymfm/       # vendorizado, commit pinado + licença
 ├── tools/
-│   ├── bymplay/
-│   └── bymdump/            # .bym → .ymas
+│   ├── bymplay/            # playback ALSA / WAV
+│   └── bymbench/           # benchmark / WAV
 ├── compiler/               # módulo Go
 │   ├── go.mod
 │   ├── cmd/ymglc/          # .ymgl → .ymas
 │   ├── cmd/ymas/           # .ymas → .bym
+│   ├── cmd/bymdump/        # .bym → .ymas
 │   └── internal/
 │       ├── ymgl/           # lexer, parser, ast, sema, emit
 │       ├── ymas/           # lexer, parser, ast, assembler
