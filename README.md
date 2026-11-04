@@ -441,6 +441,7 @@ measures 1.42–1.44 % of one core, i.e. ~69–71× real time at 44.1, 48 and
 ```
 YMGE/
 ├── AGENTS.md / PLAN.md / TODO.md    project guidance and roadmap
+├── BACKLOG.md                       future work, improvements and priority order
 ├── CHANGELOG.md / LICENSE           release notes and MIT license
 ├── LICENSE-THE-XENONS-RUINS.md      Source Available exception for the song
 ├── include/bym/                     public API (format, engine, notes)
@@ -473,7 +474,8 @@ YMGE/
 See [`CHANGELOG.md`](CHANGELOG.md) for the release notes,
 [`docs/VERSIONING.md`](docs/VERSIONING.md) for the version policy,
 [`docs/RELEASE.md`](docs/RELEASE.md) for the checklist and
-[`docs/ROADMAP.md`](docs/ROADMAP.md) for what comes next. The full task list is
+[`docs/ROADMAP.md`](docs/ROADMAP.md) for the release scope. The prioritized
+backlog of future work is in [`BACKLOG.md`](BACKLOG.md), the current milestone
 in [`TODO.md`](TODO.md) and the architecture in [`PLAN.md`](PLAN.md).
 
 ---

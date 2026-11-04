@@ -7,6 +7,9 @@ contract.
 
 Priorities: **P0** blocks v0.2 · **P1** desirable · **P2** if there is time.
 
+The full prioritized queue, including must-fix debt and items beyond v0.2, is
+in [`BACKLOG.md`](../BACKLOG.md).
+
 ---
 
 ## 1. Authoring language (P0)

@@ -1,9 +1,10 @@
 # TO-DO — YMGL / YMAS / BYM
 
 **Reference plan:** `PLAN.md`
+**Future work and priority order:** [`BACKLOG.md`](BACKLOG.md)
 **Version:** v0.2 — includes the `.ymas` assembler; phases renumbered relative to v0.1
 **Legend:** `P0` blocking · `P1` essential for v0.1 · `P2` desirable · `S/M/L` size
-**How to use:** tick items as you complete them; do not renumber IDs (they are a stable reference).
+**How to use:** tick items as you complete them; do not renumber IDs (they are a stable reference). This file tracks only the current milestone; anything not being worked on now belongs in `BACKLOG.md`.
 
 ## Next 3 steps
 
