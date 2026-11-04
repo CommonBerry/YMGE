@@ -1,0 +1,41 @@
+// preset-showcase.ymgl — os nove estilos FM do catálogo em uma só música.
+// Compile com: ymglc examples/preset-showcase.ymgl -o /tmp/preset-showcase.ymas
+
+metadata {
+  title: "Preset Showcase"
+  bpm: 120
+  ticks_per_beat: 4
+  loop: false
+}
+
+instruments {
+  bass_main:  { style: "heavy_bass" }
+  lead_main:  { style: "bright_lead" }
+  pad_main:   { style: "pad" }
+  pluck_main: { style: "pluck" }
+  organ_main: { style: "organ" }
+  kick_main:  { style: "kick" }
+  snare_main: { style: "snare" }
+  hihat_main: { style: "hihat" }
+  metal_main: { style: "metal" }
+}
+
+track foundation {
+  ch1 { instrument: bass_main,  notes: "C2 - - - G1 - - -" }
+  ch2 { instrument: lead_main,  notes: "C4 - E4 - G4 - - -" }
+  ch3 { instrument: pad_main,   notes: "E3 - - - - - - -" }
+  ch4 { instrument: pluck_main, notes: "C4 G4 C5 G4 C4 G4 C5 G4" }
+  ch5 { instrument: organ_main, notes: "C3 - - - G2 - - -" }
+  ch6 { instrument: kick_main,  notes: "C2 . . . C2 . . ." }
+}
+
+track texture {
+  ch1 { instrument: snare_main, notes: "C3 . C3 . C3 . C3 ." }
+  ch2 { instrument: hihat_main, notes: "C4 C4 C4 C4 C4 C4 C4 C4" }
+  ch3 { instrument: metal_main, notes: "A4 - - - C5 - - -" }
+}
+
+play {
+  run: foundation
+  run: texture
+}

@@ -281,6 +281,58 @@ func TestCompileDemoAssembles(t *testing.T) {
 	}
 }
 
+func TestPresetShowcaseAssembles(t *testing.T) {
+	src, err := os.ReadFile(filepath.Join("..", "..", "..", "examples", "preset-showcase.ymgl"))
+	if err != nil {
+		t.Fatalf("read preset showcase: %v", err)
+	}
+	asm, err := Compile(src)
+	if err != nil {
+		t.Fatalf("compile preset showcase: %v", err)
+	}
+	if got := strings.Count(string(asm), ".preset "); got != 9 {
+		t.Fatalf("showcase contains %d preset blocks, want 9", got)
+	}
+	prog, err := ymas.Parse(asm)
+	if err != nil {
+		t.Fatalf("showcase .ymas does not parse: %v", err)
+	}
+	if _, err := ymas.Assemble(prog); err != nil {
+		t.Fatalf("showcase .ymas does not assemble: %v", err)
+	}
+}
+
+func TestXenonsRuinsAssembles(t *testing.T) {
+	src, err := os.ReadFile(filepath.Join("..", "..", "..", "examples", "the-xenons-ruins.ymgl"))
+	if err != nil {
+		t.Fatalf("read main theme: %v", err)
+	}
+	asm, err := Compile(src)
+	if err != nil {
+		t.Fatalf("compile main theme: %v", err)
+	}
+	for _, want := range []string{".bpm 138", ".loop on", ".loop_point theme", ".channels 6"} {
+		if !strings.Contains(string(asm), want) {
+			t.Errorf("main theme .ymas missing %q", want)
+		}
+	}
+	prog, err := ymas.Parse(asm)
+	if err != nil {
+		t.Fatalf("main theme .ymas does not parse: %v", err)
+	}
+	file, err := ymas.Assemble(prog)
+	if err != nil {
+		t.Fatalf("main theme .ymas does not assemble: %v", err)
+	}
+	data, err := file.Encode()
+	if err != nil {
+		t.Fatalf("Encode: %v", err)
+	}
+	if len(data) < 36 || string(data[:4]) != "BYM1" {
+		t.Fatalf("encoded main theme has no BYM1 header: % x", data[:min(len(data), 8)])
+	}
+}
+
 func TestLoopOnlyTrack(t *testing.T) {
 	src := `metadata { bpm: 120, ticks_per_beat: 4 }
 instruments { bass: { style: "heavy_bass" } }

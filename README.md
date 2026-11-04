@@ -97,6 +97,12 @@ A larger, six-channel example (Neon Drive, 16 bars):
 ./build/bymbench --seconds 30 --wav /tmp/neon.wav /tmp/neon.bym
 ```
 
+The full original main theme, [The Xenon's Ruins](examples/the-xenons-ruins.ymgl),
+is a 52-bar piece in D major at 138 BPM: intro, theme, variation, development,
+a warm bridge, climactic return and outro, looping back to the theme. Its
+composition notes, FM instrument table and channel allocation are in
+[`docs/THE-XENONS-RUINS.md`](docs/THE-XENONS-RUINS.md).
+
 ---
 
 ## Writing `.ymgl`

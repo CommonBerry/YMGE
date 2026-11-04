@@ -1,0 +1,159 @@
+// ============================================================================
+// THE XENON'S RUINS - MAIN THEME
+//
+// Key: D major (with E major / C major colour)  |  Time: 4/4  |  Tempo: 138 BPM
+// Grid: ticks_per_beat = 4 (one token = one 16th note, 16 ticks per bar)
+//
+// Channel plan:
+//   ch1 - lead melody        ch2 - harmony / organ / second lead
+//   ch3 - arpeggio (L/R)     ch4 - pad root (R/L)
+//   ch5 - FM bass            ch6 - percussion
+//
+// Loop: intro plays once, then the theme through the outro; the loop returns
+// to the start of `theme`, so the main identity is heard again immediately.
+// ============================================================================
+
+metadata {
+  title: "The Xenon's Ruins - Main Theme"
+  bpm: 138
+  ticks_per_beat: 4
+  loop: true
+}
+
+instruments {
+  // Melodic leads and support
+  lead:       { style: "bright_lead" }
+  warm_lead:  { algo: 0, fb: 3, pan: 3,
+                op1: { dt: 0, mul: 2, tl: 32, ar: 20, d1r: 8,  d2r: 3, sl: 3, rr: 8,  ssg: 0 },
+                op2: { dt: 0, mul: 1, tl: 36, ar: 20, d1r: 10, d2r: 4, sl: 3, rr: 9,  ssg: 0 },
+                op3: { dt: 0, mul: 3, tl: 28, ar: 22, d1r: 7,  d2r: 3, sl: 2, rr: 7,  ssg: 0 },
+                op4: { dt: 0, mul: 1, tl: 0,  ar: 20, d1r: 6,  d2r: 2, sl: 1, rr: 8,  ssg: 0 } }
+  organ:      { style: "organ" }
+
+  // Arpeggios, panned for stereo width
+  arp_left:   { algo: 0, fb: 3, pan: 2,
+                op1: { dt: 0, mul: 2, tl: 24, ar: 31, d1r: 18, d2r: 9,  sl: 4, rr: 12, ssg: 0 },
+                op2: { dt: 0, mul: 1, tl: 30, ar: 31, d1r: 16, d2r: 8,  sl: 3, rr: 11, ssg: 0 },
+                op3: { dt: 0, mul: 3, tl: 20, ar: 31, d1r: 20, d2r: 10, sl: 5, rr: 13, ssg: 0 },
+                op4: { dt: 0, mul: 1, tl: 8,  ar: 31, d1r: 14, d2r: 6,  sl: 2, rr: 10, ssg: 0 } }
+  arp_right:  { algo: 0, fb: 3, pan: 1,
+                op1: { dt: 0, mul: 2, tl: 24, ar: 31, d1r: 18, d2r: 9,  sl: 4, rr: 12, ssg: 0 },
+                op2: { dt: 0, mul: 1, tl: 30, ar: 31, d1r: 16, d2r: 8,  sl: 3, rr: 11, ssg: 0 },
+                op3: { dt: 0, mul: 3, tl: 20, ar: 31, d1r: 20, d2r: 10, sl: 5, rr: 13, ssg: 0 },
+                op4: { dt: 0, mul: 1, tl: 8,  ar: 31, d1r: 14, d2r: 6,  sl: 2, rr: 10, ssg: 0 } }
+
+  // Pads, panned left/right/centre
+  pad_left:   { algo: 4, fb: 2, pan: 2, ams: 1, pms: 1,
+                op1: { dt: 1, mul: 1, tl: 32, ar: 14, d1r: 6, d2r: 2, sl: 4, rr: 8, ssg: 0 },
+                op2: { dt: 0, mul: 1, tl: 12, ar: 12, d1r: 5, d2r: 2, sl: 3, rr: 8, ssg: 0 },
+                op3: { dt: 2, mul: 2, tl: 36, ar: 16, d1r: 7, d2r: 3, sl: 5, rr: 9, ssg: 0 },
+                op4: { dt: 0, mul: 1, tl: 8,  ar: 10, d1r: 4, d2r: 1, sl: 2, rr: 7, ssg: 0 } }
+  pad_right:  { algo: 4, fb: 2, pan: 1, ams: 1, pms: 1,
+                op1: { dt: 1, mul: 1, tl: 32, ar: 14, d1r: 6, d2r: 2, sl: 4, rr: 8, ssg: 0 },
+                op2: { dt: 0, mul: 1, tl: 12, ar: 12, d1r: 5, d2r: 2, sl: 3, rr: 8, ssg: 0 },
+                op3: { dt: 2, mul: 2, tl: 36, ar: 16, d1r: 7, d2r: 3, sl: 5, rr: 9, ssg: 0 },
+                op4: { dt: 0, mul: 1, tl: 8,  ar: 10, d1r: 4, d2r: 1, sl: 2, rr: 7, ssg: 0 } }
+  pad_center: { style: "pad" }
+
+  // Rhythm section
+  bass:       { style: "heavy_bass" }
+  kick:       { style: "kick" }
+  snare:      { style: "snare" }
+  hihat:      { style: "hihat" }
+  metal:      { style: "metal" }
+}
+
+// ----------------------------------------------------------------------------
+// INTRODUCTION - mystery, space and the first glimpse of Xenon technology
+// ----------------------------------------------------------------------------
+track intro {
+  ch1 { instrument: lead, notes: ". . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | F#4 - - - A4 - - - D5 - - - - - - - | C#5 - - - B4 - - - A4 - - - - - - - | A4 - - - B4 - - - C#5 - - - E5 - - - | A4 - - - C#5 - - - E5 - - - - - - -" }
+  ch2 { instrument: pad_left, notes: "F#3 - - - - - - - - - - - - - - - | D4 - - - - - - - - - - - - - - - | B3 - - - - - - - - - - - - - - - | D4 - - - - - - - - - - - - - - - | A3 - - - - - - - - - - - - - - - | F#3 - - - - - - - - - - - - - - - | E4 - - - - - - - - - - - - - - - | C#4 - - - - - - - - - - - - - - -" }
+  ch3 { instrument: arp_right, notes: "B4 - - - - - - - D5 - - - - - - - | F#5 - - - - - - - D5 - - - - - - - | G4 - - - - - - - B4 - - - - - - - | D5 - - - - - - - F#5 - - - - - - - | D5 - - - - - - - A4 - - - - - - - | F#5 - - - - - - - D5 - - - - - - - | E5 - - - - - - - A4 - - - - - - - | C#5 - - - - - - - E5 - - - - - - -" }
+  ch4 { instrument: pad_right, notes: "B3 - - - - - - - - - - - - - - - | F#3 - - - - - - - - - - - - - - - | G3 - - - - - - - - - - - - - - - | B3 - - - - - - - - - - - - - - - | D3 - - - - - - - - - - - - - - - | A3 - - - - - - - - - - - - - - - | A3 - - - - - - - - - - - - - - - | E3 - - - - - - - - - - - - - - -" }
+  ch5 { instrument: bass, notes: "B1 - - - - - - - - - - - - - - - | B1 - - - - - - - - - - - - - - - | G2 - - - - - - - - - - - - - - - | G2 - - - - - - - - - - - - - - - | D2 - - - - - - - - - - - - - - - | D2 - - - - - - - - - - - - - - - | A2 - - - - - - - - - - - - - - - | A2 - - - A2 - E3 - A3 - - - E3 - A2 -" }
+  ch6 { instrument: snare, notes: ". . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . C3 - - - . . . . C3 - - - | . . C3 - . . C3 - . . C3 - C3 - C3 -" }
+}
+
+// ----------------------------------------------------------------------------
+// MAIN THEME - the identity of the franchise (Heiwa's composure + Hasu's spark)
+// ----------------------------------------------------------------------------
+track theme {
+  ch1 { instrument: lead, notes: "F#4 - A4 - D5 - - - C#5 - B4 - A4 - - - | B4 - - - C#5 - D5 - E5 - - - D5 - B4 - | E5 - - - F#5 - E5 - C#5 - - - B4 - A4 - | D5 - C#5 - B4 - - - A4 - - - - - - - | B4 - D5 - F#5 - - - E5 - D5 - B4 - - - | B4 - D5 - E5 - - - D5 - B4 - G4 - - - | A4 - - - B4 - D5 - E5 - - - D5 - B4 - | A4 - B4 - C#5 - D5 - E5 - - - F#5 - - -" }
+  ch2 { instrument: organ, notes: "A3 - - - - - - - F#3 - - - - - - - | B3 - - - - - - - G#3 - - - - - - - | G#3 - - - - - - - E3 - - - - - - - | A3 - - - - - - - F#3 - - - - - - - | F#3 - - - - - - - D3 - - - - - - - | B3 - - - - - - - G3 - - - - - - - | G3 - - - - - - - B3 - - - - - - - | A3 - - - - - - - C#4 - - - - - - -" }
+  ch3 { instrument: arp_left, notes: "D4 - F#4 - A4 - D5 - F#4 - A4 - D5 - F#4 - | E4 - G#4 - B4 - E5 - B4 - G#4 - B4 - E5 - | C#4 - E4 - G#4 - C#5 - G#4 - E4 - G#4 - C#5 - | F#4 - A4 - C#5 - F#5 - C#5 - A4 - C#5 - F#5 - | B3 - D4 - F#4 - B4 - F#4 - D4 - F#4 - B4 - | G3 - B3 - D4 - G4 - D4 - B3 - D4 - G4 - | E4 - G4 - B4 - E5 - B4 - G4 - B4 - E5 - | A3 - C#4 - E4 - A4 - E4 - C#4 - E4 - A4 -" }
+  ch4 { instrument: pad_right, notes: "D3 - - - - - - - - - - - - - - - | E3 - - - - - - - - - - - - - - - | C#3 - - - - - - - - - - - - - - - | F#3 - - - - - - - - - - - - - - - | B2 - - - - - - - - - - - - - - - | G3 - - - - - - - - - - - - - - - | E3 - - - - - - - - - - - - - - - | A3 - - - - - - - - - - - - - - -" }
+  ch5 { instrument: bass, notes: "D2 - - - D2 - A2 - D3 - - - A2 - D2 - | E2 - - - E2 - B2 - E3 - - - B2 - E2 - | C#2 - - - C#2 - G#2 - C#3 - - - G#2 - C#2 - | F#2 - - - F#2 - C#3 - F#3 - - - C#3 - F#2 - | B1 - - - B1 - F#2 - B2 - - - F#2 - B1 - | G2 - - - G2 - D3 - G3 - - - D3 - G2 - | E2 - - - E2 - B2 - E3 - - - B2 - E2 - | A1 - - - A1 - E2 - A2 - - - E2 - A1 -" }
+  ch6 { instrument: hihat, notes: "C4 - C4 - C4 - C4 - C4 - C4 - C4 - C4 - | C4 - C4 - C4 - C4 - C4 - C4 - C4 - C4 - | C4 - C4 - C4 - C4 - C4 - C4 - C4 - C4 - | C4 - C4 - C4 - C4 - C4 - C4 - C4 - C4 - | C4 - C4 - C4 - C4 - C4 - C4 - C4 - C4 - | C4 - C4 - C4 - C4 - C4 - C4 - C4 - C4 - | C4 - C4 - C4 - C4 - C4 - C4 - C4 - C4 - | C4 - C4 - C4 - C4 - C4 - C4 - C4 - C4 -" }
+}
+
+// ----------------------------------------------------------------------------
+// MAIN THEME, VARIATION - one lead doubled an octave below
+// ----------------------------------------------------------------------------
+track theme_var {
+  ch1 { instrument: lead, notes: "F#4 - A4 - D5 - - - C#5 - B4 - A4 - - - | B4 - - - C#5 - D5 - E5 - - - D5 - B4 - | E5 - - - F#5 - E5 - C#5 - - - B4 - A4 - | D5 - C#5 - B4 - - - A4 - - - - - - - | B4 - D5 - F#5 - - - E5 - D5 - B4 - - - | B4 - D5 - E5 - - - D5 - B4 - G4 - - - | A4 - - - B4 - D5 - E5 - - - D5 - B4 - | E5 - - - F#5 - - - G5 - - - - - - -" }
+  ch2 { instrument: lead, notes: "F#3 - A3 - D4 - - - C#4 - B3 - A3 - - - | B3 - - - C#4 - D4 - E4 - - - D4 - B3 - | E4 - - - F#4 - E4 - C#4 - - - B3 - A3 - | D4 - C#4 - B3 - - - A3 - - - - - - - | B3 - D4 - F#4 - - - E4 - D4 - B3 - - - | B3 - D4 - E4 - - - D4 - B3 - G3 - - - | A3 - - - B3 - D4 - E4 - - - D4 - B3 - | E4 - - - F#4 - - - G4 - - - - - - -" }
+  ch3 { instrument: arp_right, notes: "D4 - F#4 - A4 - D5 - F#4 - A4 - D5 - F#4 - | E4 - G#4 - B4 - E5 - B4 - G#4 - B4 - E5 - | C#4 - E4 - G#4 - C#5 - G#4 - E4 - G#4 - C#5 - | F#4 - A4 - C#5 - F#5 - C#5 - A4 - C#5 - F#5 - | B3 - D4 - F#4 - B4 - F#4 - D4 - F#4 - B4 - | G3 - B3 - D4 - G4 - D4 - B3 - D4 - G4 - | E4 - G4 - B4 - E5 - B4 - G4 - B4 - E5 - | A3 - C#4 - E4 - A4 - E4 - C#4 - E4 - A4 -" }
+  ch4 { instrument: pad_left, notes: "D3 - - - - - - - - - - - - - - - | E3 - - - - - - - - - - - - - - - | C#3 - - - - - - - - - - - - - - - | F#3 - - - - - - - - - - - - - - - | B2 - - - - - - - - - - - - - - - | G3 - - - - - - - - - - - - - - - | E3 - - - - - - - - - - - - - - - | A3 - - - - - - - - - - - - - - -" }
+  ch5 { instrument: bass, notes: "D2 - - - D2 - A2 - D3 - - - A2 - D2 - | E2 - - - E2 - B2 - E3 - - - B2 - E2 - | C#2 - - - C#2 - G#2 - C#3 - - - G#2 - C#2 - | F#2 - - - F#2 - C#3 - F#3 - - - C#3 - F#2 - | B1 - - - B1 - F#2 - B2 - - - F#2 - B1 - | G2 - - - G2 - D3 - G3 - - - D3 - G2 - | E2 - - - E2 - B2 - E3 - - - B2 - E2 - | A1 - - - A1 - E2 - A2 - - - E2 - A1 -" }
+  ch6 { instrument: kick, notes: "C2 . . . C2 . . C2 . . . C2 . . . . | C2 . . . C2 . . C2 . . . C2 . . . . | C2 . . . C2 . . C2 . . . C2 . . . . | C2 . . . C2 . . C2 . . . C2 . . . . | C2 . . . C2 . . C2 . . . C2 . . . . | C2 . . . C2 . . C2 . . . C2 . . . . | C2 . . . C2 . . C2 . . . C2 . . . . | C2 . . . C2 . . C2 . . . C2 . . . ." }
+}
+
+// ----------------------------------------------------------------------------
+// DEVELOPMENT - sequence, rising energy and new harmonic colour
+// ----------------------------------------------------------------------------
+track development {
+  ch1 { instrument: lead, notes: "G4 - B4 - E5 - - - D5 - B4 - G4 - - - | A4 - C#5 - E5 - - - D5 - C#5 - B4 - A4 - | F#4 - A4 - D5 - - - C#5 - A4 - F#4 - - - | B4 - D5 - F#5 - - - E5 - D5 - B4 - - - | G4 - B4 - E5 - - - F#5 - E5 - B4 - - - | A4 - B4 - C#5 - D5 - E5 - - - C#5 - - - | C5 - E5 - G5 - - - E5 - C5 - G4 - - - | A4 - C#5 - E5 - - - G5 - E5 - C#5 - - -" }
+  ch2 { instrument: organ, notes: ". . G4 - . . B4 - . . G4 - . . B4 - | . . A4 - . . C#5 - . . A4 - . . C#5 - | . . F#4 - . . A4 - . . F#4 - . . A4 - | . . B4 - . . D5 - . . B4 - . . D5 - | . . G4 - . . B4 - . . G4 - . . B4 - | . . A4 - . . C#5 - . . A4 - . . C#5 - | . . C5 - . . E5 - . . G4 - . . B4 - | . . A4 - . . C#5 - . . A4 - . . C#5 -" }
+  ch3 { instrument: arp_left, notes: "E4 G4 B4 E5 G4 B4 E5 G4 E4 G4 B4 E5 G4 B4 E5 G4 | A3 C#4 E4 A4 C#4 E4 A4 C#4 A3 C#4 E4 A4 C#4 E4 A4 C#4 | D4 F#4 A4 D5 F#4 A4 D5 F#4 D4 F#4 A4 D5 F#4 A4 D5 F#4 | B3 D4 F#4 B4 D4 F#4 B4 D4 B3 D4 F#4 B4 D4 F#4 B4 D4 | E4 G4 B4 E5 G4 B4 E5 G4 E4 G4 B4 E5 G4 B4 E5 G4 | A3 C#4 E4 A4 C#4 E4 A4 C#4 A3 C#4 E4 A4 C#4 E4 A4 C#4 | C4 E4 G4 C5 E4 G4 C5 E4 C4 E4 G4 C5 E4 G4 C5 E4 | A3 C#4 E4 A4 C#4 E4 A4 C#4 A3 C#4 E4 A4 C#4 E4 A4 C#4" }
+  ch4 { instrument: pad_right, notes: "E3 - - - - - - - - - - - - - - - | A3 - - - - - - - - - - - - - - - | D3 - - - - - - - - - - - - - - - | B2 - - - - - - - - - - - - - - - | E3 - - - - - - - - - - - - - - - | A3 - - - - - - - - - - - - - - - | C3 - - - - - - - - - - - - - - - | A3 - - - - - - - - - - - - - - -" }
+  ch5 { instrument: bass, notes: "E2 - - - E2 - B2 - E3 - - - B2 - E2 - | A1 - - - A1 - E2 - A2 - - - E2 - A1 - | D2 - - - D2 - A2 - D3 - - - A2 - D2 - | B1 - - - B1 - F#2 - B2 - - - F#2 - B1 - | E2 - - - E2 - B2 - E3 - - - B2 - E2 - | A1 - - - A1 - E2 - A2 - - - E2 - A1 - | C2 - - - C2 - G2 - C3 - - - G2 - C2 - | A1 - - - A1 - E2 - A2 - - - E2 - A1 -" }
+  ch6 { instrument: snare, notes: "C2 . C2 . C3 . . . C2 . C2 . C3 . . . | C2 . C2 . C3 . . . C2 . C2 . C3 . . . | C2 . C2 . C3 . . . C2 . C2 . C3 . . . | C2 . C2 . C3 . . . C2 . C2 . C3 . . . | C2 . C2 . C3 . . . C2 . C2 . C3 . . . | C2 . C2 . C3 . . . C2 . C2 . C3 . . . | C2 . C2 . C3 . . . C2 . C2 . C3 . . . | C2 . C2 . C3 . . . C2 . C2 . C3 . . ." }
+}
+
+// ----------------------------------------------------------------------------
+// BOND - Heiwa and Hasu, the warmth beneath the ruins
+// ----------------------------------------------------------------------------
+track bond {
+  ch1 { instrument: warm_lead, notes: "D5 - - - B4 - - - G4 - - - - - - - | F#4 - - - A4 - - - B4 - - - D5 - - - | E5 - - - D5 - - - B4 - - - G4 - - - | A4 - - - B4 - - - C#5 - - - E5 - - - | D5 - - - E5 - - - D5 - - - B4 - - - | C#5 - - - A4 - - - F#4 - - - A4 - - - | B4 - - - D5 - - - F#5 - - - E5 - - - | D5 - - - C#5 - - - B4 - - - A4 - - -" }
+  ch2 { instrument: organ, notes: "B3 - - - - - - - D4 - - - - - - - | F#4 - - - - - - - A4 - - - - - - - | G4 - - - - - - - B4 - - - - - - - | E4 - - - - - - - A4 - - - - - - - | B4 - - - - - - - G4 - - - - - - - | A4 - - - - - - - F#4 - - - - - - - | D4 - - - - - - - F#4 - - - - - - - | E4 - - - - - - - C#4 - - - - - - -" }
+  ch3 { instrument: pad_left, notes: "B3 - - - - - - - - - - - - - - - | D4 - - - - - - - - - - - - - - - | G4 - - - - - - - - - - - - - - - | C#4 - - - - - - - - - - - - - - - | D4 - - - - - - - - - - - - - - - | A3 - - - - - - - - - - - - - - - | D4 - - - - - - - - - - - - - - - | E4 - - - - - - - - - - - - - - -" }
+  ch4 { instrument: pad_right, notes: "G3 - - - - - - - - - - - - - - - | B2 - - - - - - - - - - - - - - - | E3 - - - - - - - - - - - - - - - | A2 - - - - - - - - - - - - - - - | G3 - - - - - - - - - - - - - - - | F#3 - - - - - - - - - - - - - - - | B2 - - - - - - - - - - - - - - - | A2 - - - - - - - - - - - - - - -" }
+  ch5 { instrument: bass, notes: "G2 - - - - - - - D3 - - - - - - - | B2 - - - - - - - F#3 - - - - - - - | E2 - - - - - - - B2 - - - - - - - | A2 - - - - - - - E3 - - - - - - - | G2 - - - - - - - D3 - - - - - - - | F#2 - - - - - - - C#3 - - - - - - - | B2 - - - - - - - F#3 - - - - - - - | A2 - - - - - - - E3 - - - - - - -" }
+  ch6 { instrument: pad_center, notes: "D4 - - - - - - - - - - - - - - - | F#4 - - - - - - - - - - - - - - - | B3 - - - - - - - - - - - - - - - | E4 - - - - - - - - - - - - - - - | D4 - - - - - - - - - - - - - - - | C#4 - - - - - - - - - - - - - - - | F#4 - - - - - - - - - - - - - - - | E4 - - - - - - - - - - - - - - -" }
+}
+
+// ----------------------------------------------------------------------------
+// CLIMACTIC RETURN - full arrangement, harmony in sixths
+// ----------------------------------------------------------------------------
+track climax {
+  ch1 { instrument: lead, notes: "F#4 - A4 - D5 - - - C#5 - B4 - A4 - - - | B4 - - - C#5 - D5 - E5 - - - D5 - B4 - | E5 - - - F#5 - E5 - C#5 - - - B4 - A4 - | D5 - C#5 - B4 - - - A4 - - - - - - - | B4 - D5 - F#5 - - - E5 - D5 - B4 - - - | B4 - D5 - E5 - - - D5 - B4 - G4 - - - | A4 - - - B4 - D5 - E5 - - - D5 - B4 - | A4 - B4 - C#5 - D5 - E5 - - - F#5 - - -" }
+  ch2 { instrument: lead, notes: "A3 - C#4 - F#4 - - - E4 - D4 - C#4 - - - | G#3 - - - A3 - B3 - C#4 - - - B3 - G#3 - | G#4 - - - A4 - G#4 - E4 - - - G#4 - C#4 - | F#4 - E4 - D4 - - - C#4 - - - . . . . | D4 - F#4 - A4 - - - G4 - F#4 - D4 - - - | E4 - F#4 - G4 - - - F#4 - D4 - B3 - - - | C#4 - - - D4 - F#4 - G4 - - - F#4 - D4 - | C#4 - D4 - E4 - F#4 - G4 - - - A4 - - -" }
+  ch3 { instrument: arp_right, notes: "D4 F#4 A4 D5 F#4 A4 D5 F#4 D4 F#4 A4 D5 F#4 A4 D5 F#4 | E4 G#4 B4 E5 G#4 B4 E5 G#4 E4 G#4 B4 E5 G#4 B4 E5 G#4 | C#4 E4 G#4 C#5 E4 G#4 C#5 E4 C#4 E4 G#4 C#5 E4 G#4 C#5 E4 | F#4 A4 C#5 F#5 A4 C#5 F#5 A4 F#4 A4 C#5 F#5 A4 C#5 F#5 A4 | B3 D4 F#4 B4 D4 F#4 B4 D4 B3 D4 F#4 B4 D4 F#4 B4 D4 | G3 B3 D4 G4 B3 D4 G4 B3 G3 B3 D4 G4 B3 D4 G4 B3 | E4 G4 B4 E5 G4 B4 E5 G4 E4 G4 B4 E5 G4 B4 E5 G4 | A3 C#4 E4 A4 C#4 E4 A4 C#4 A3 C#4 E4 A4 C#4 E4 A4 C#4" }
+  ch4 { instrument: pad_right, notes: "D3 - - - - - - - - - - - - - - - | E3 - - - - - - - - - - - - - - - | C#3 - - - - - - - - - - - - - - - | F#3 - - - - - - - - - - - - - - - | B2 - - - - - - - - - - - - - - - | G3 - - - - - - - - - - - - - - - | E3 - - - - - - - - - - - - - - - | A3 - - - - - - - - - - - - - - -" }
+  ch5 { instrument: bass, notes: "D2 - - - D2 - A2 - D3 - - - A2 - D2 - | E2 - - - E2 - B2 - E3 - - - B2 - E2 - | C#2 - - - C#2 - G#2 - C#3 - - - G#2 - C#2 - | F#2 - - - F#2 - C#3 - F#3 - - - C#3 - F#2 - | B1 - - - B1 - F#2 - B2 - - - F#2 - B1 - | G2 - - - G2 - D3 - G3 - - - D3 - G2 - | E2 - - - E2 - B2 - E3 - - - B2 - E2 - | A1 - - - A1 - E2 - A2 - - - E2 - A1 -" }
+  ch6 { instrument: kick, notes: "C2 . . C2 . . C2 . C2 . . C2 . . C2 . | C2 . . C2 . . C2 . C2 . . C2 . . C2 . | C2 . . C2 . . C2 . C2 . . C2 . . C2 . | C2 . . C2 . . C2 . C2 . . C2 . . C2 . | C2 . . C2 . . C2 . C2 . . C2 . . C2 . | C2 . . C2 . . C2 . C2 . . C2 . . C2 . | C2 . . C2 . . C2 . C2 . . C2 . . C2 . | C2 . . C2 . . C2 . C2 . . C2 . . C2 ." }
+}
+
+// ----------------------------------------------------------------------------
+// OUTRO - resolution with a loop back to the main theme
+// ----------------------------------------------------------------------------
+track outro {
+  ch1 { instrument: lead, notes: "F#4 - A4 - D5 - - - C#5 - B4 - A4 - - - | B4 - - - D5 - - - G5 - - - F#5 - - - | E5 - - - C#5 - - - A4 - - - - - - - | D5 - - - - - - - - - - - - - - -" }
+  ch2 { instrument: organ, notes: "F#3 - - - - - - - - - - - - - - - | D4 - - - - - - - - - - - - - - - | C#4 - - - - - - - - - - - - - - - | A3 - - - - - - - - - - - - - - -" }
+  ch3 { instrument: arp_right, notes: "D4 - F#4 - A4 - D5 - F#4 - A4 - D5 - F#4 - | G3 - B3 - D4 - G4 - D4 - B3 - D4 - G4 - | A3 - C#4 - E4 - A4 - E4 - C#4 - E4 - A4 - | D4 - - - F#4 - - - A4 - - - D5 - - -" }
+  ch4 { instrument: pad_right, notes: "D3 - - - - - - - - - - - - - - - | G3 - - - - - - - - - - - - - - - | A3 - - - - - - - - - - - - - - - | D4 - - - - - - - - - - - - - - -" }
+  ch5 { instrument: bass, notes: "D2 - - - D2 - A2 - D3 - - - A2 - D2 - | G2 - - - G2 - D3 - G3 - - - D3 - G2 - | A1 - - - A1 - E2 - A2 - - - E2 - A1 - | D2 - - - - - - - - - - - - - - -" }
+  ch6 { instrument: metal, notes: "D5 - - - - - - - - - - - - - - - | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | D5 - - - - - - - - - - - - - - -" }
+}
+
+play {
+  run: intro
+  run: theme
+  run: theme_var
+  run: development
+  run: bond
+  run: climax
+  run: outro
+  loop: theme
+}
