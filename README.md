@@ -167,6 +167,73 @@ bytes plus rendered PCM hash are pinned in `tests/golden/`.
 
 ---
 
+## YMGE Studio — visual composer
+
+**YMGE Studio** is the browser-based visual composer for the YM2612. It adds a
+six-channel piano roll, FM instrument editor, project management and audio
+preview on top of the same compiler and runtime used by the command-line
+tools. It runs locally and requires no audio device on the server.
+
+The `.ymgl` document remains the **single source of truth**. Studio uses the
+existing Go compiler packages in-process and never reimplements the `.bym`
+encoder, so a project exported from Studio compiles identically with `ymglc`
+and `ymas`:
+
+```
+visual editing → .ymgl → .ymas → .bym → WASM/libbym preview
+                                      └─→ WAV export via bymplay
+```
+
+### Run Studio
+
+In addition to the C++/Go requirements above, install **Node.js ≥ 20** (Go and
+Node can also be provided by `mise`). Then run:
+
+```sh
+./scripts/studio.sh
+```
+
+Open **http://127.0.0.1:8080**. The script builds `bymplay` when needed,
+compiles the optional Emscripten preview engine when `emsdk` is available,
+builds the Vue frontend and starts the local Go server. To build without
+starting it:
+
+```sh
+./scripts/studio.sh --no-run
+```
+
+### Compose and preview
+
+- Draw, move, resize and delete notes in the **C0–D#9** piano roll. Each of the
+  six FM channels is monophonic, matching the hardware.
+- Edit individual tracks or inspect the chronological **Song — all tracks**
+  overview, including repeated sections and the loop point.
+- Navigate an expanding timeline with scrollbars, page/octave buttons,
+  fit-to-song and horizontal zoom from **0.25 to 32 px/tick**. The zoom toolbar
+  provides **−/+**, a live readout and **1:1** reset.
+- Click or drag the ruler to position the persistent playhead. `Space`
+  plays/pauses and Stop returns to zero; playback requires at least one note.
+- Use pencil or marquee selection, group moves, clipboard shortcuts, mute/solo
+  and an ordered `run:`/`loop:` play-block editor.
+- Edit all YM2612 FM parameters with numeric scrubbers, envelope and algorithm
+  views, and audition instruments without changing the song.
+- Create, open, import and autosave projects. Exports of **`.ymgl`, `.ymas`,
+  `.bym` and `.wav`** always use the current buffer, even before saving.
+
+Real-time preview uses `libbym + ymfm` compiled to WebAssembly and driven by an
+AudioWorklet. If the worklet is unavailable or unresponsive, Studio falls back
+to server-rendered WAV after two seconds. WAV export remains available in
+both modes. Projects are stored in `studio/projects/` as `NAME.ymgl` plus a
+`NAME.ui.json` UI-state sidecar.
+
+The desktop workspace supports **1024×640 and above**, with independently
+collapsible Channels and Inspector panels. The interface follows the Osmium
+specification in [`docs/DESIGN.md`](docs/DESIGN.md). Full controls, development
+workflow, API and test instructions are in
+[`studio/README.md`](studio/README.md).
+
+---
+
 ## Writing `.ymgl`
 
 ```yaml
@@ -398,6 +465,10 @@ Output paths default from the input extension, and `-` means stdout, e.g.:
 ctest --test-dir build --output-on-failure
 (cd compiler && go test ./...)
 
+# Studio frontend and API
+(cd studio/web && npm run typecheck && npm test)
+(cd compiler && go test ./cmd/studio/)
+
 # Warnings-as-errors build, race detector and ASan/UBSan
 ./scripts/ci.sh
 
@@ -447,9 +518,14 @@ YMGE/
 ├── include/bym/                     public API (format, engine, notes)
 ├── src/                             loader, VM, engine, ymfm bridge
 ├── third_party/ymfm/                vendored emulator (pinned)
-├── compiler/                        Go module: ymglc, ymas, bymdump
-│   ├── cmd/{ymglc,ymas,bymdump}
+├── compiler/                        Go module: CLI tools and Studio server
+│   ├── cmd/{ymglc,ymas,bymdump,studio}
 │   └── internal/{ymgl,ymas,bym,notes,presets}
+├── studio/
+│   ├── web/                         Vue 3 + TypeScript piano roll and FM UI
+│   ├── wasm/                        Emscripten libbym/ymfm AudioWorklet engine
+│   ├── projects/                    local .ymgl projects and UI sidecars
+│   └── README.md / TODO.md          Studio guide and phased development plan
 ├── tools/{bymplay,bymbench}
 ├── examples/                        .ymgl and hand-written .ymas
 ├── tests/{cpp,golden,go}
@@ -470,6 +546,8 @@ YMGE/
 - ✅ `bymdump` and byte-identical `.bym → .ymas → .bym` round-trip
 - ✅ live playback and offline WAV rendering in `bymplay`
 - ✅ **v0.1.0**: goldens, fuzz, ASan/UBSan, SDK packaging and release docs
+- ✅ **YMGE Studio (S0–S5)**: visual composition, FM editing, project storage,
+  WASM/WAV preview and `.ymgl`/`.ymas`/`.bym`/`.wav` export
 
 See [`CHANGELOG.md`](CHANGELOG.md) for the release notes,
 [`docs/VERSIONING.md`](docs/VERSIONING.md) for the version policy,

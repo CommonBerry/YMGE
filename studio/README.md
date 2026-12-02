@@ -35,7 +35,7 @@ the right edge appends two more bars of grid, without shrinking when you
 scroll back, and both the playhead and new notes can be placed there. The
 vertical scrollbar and octave buttons cover the complete **C0–D#9** range
 (112 notes). **Fit** shows the whole arrangement and keyboard at once.
-Horizontal zoom is clamped to **1–32 px/tick** and keyboard lanes to
+Horizontal zoom is clamped to **0.25–32 px/tick** and keyboard lanes to
 **4–24 px**, including Fit and restored UI state. Snap and channel selectors
 sit above the roll.
 The **select tool** (or Shift in pencil mode) provides marquee
