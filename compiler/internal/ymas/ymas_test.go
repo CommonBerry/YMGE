@@ -223,7 +223,7 @@ func TestErrors(t *testing.T) {
 		{"ins without channel", goodHeader + "ins 0\nend\n", "E_NO_CHANNEL"},
 		{"vol without channel", goodHeader + "vol 10\nend\n", "E_NO_CHANNEL"},
 		{"vol without preset", goodHeader + "ch 1\nvol 10\nend\n", "E_NO_PRESET"},
-		{"note range", goodHeader + "note C7\nend\n", "E_NOTE_RANGE"},
+		{"note range", goodHeader + "note E9\nend\n", "E_NOTE_RANGE"},
 		{"wait zero", goodHeader + "wait 0\nend\n", "E_RANGE"},
 		{"wait too long", goodHeader + "wait 127\nend\n", "E_RANGE"},
 		{"volume range", goodHeader + "ch 1\nvol 128\nend\n", "E_RANGE"},

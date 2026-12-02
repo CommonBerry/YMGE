@@ -36,7 +36,7 @@ const (
 	OpVolume    = 0x08
 	OpRawWrite  = 0x0A
 	OpNoteFirst = 0x10
-	OpNoteLast  = 0x5F
+	OpNoteLast  = 0x7F
 	OpWaitFirst = 0x81
 	OpWaitLast  = 0xFE
 	OpEnd       = 0xFF

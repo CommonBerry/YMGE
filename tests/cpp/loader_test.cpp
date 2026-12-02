@@ -204,7 +204,7 @@ namespace
     CHECK (bym::is_note (bym::kNoteFirst));
     CHECK (bym::is_note (bym::kNoteLast));
     CHECK (!bym::is_note (0x0f));
-    CHECK (!bym::is_note (0x60));
+    CHECK (!bym::is_note (0x80));
 
     const bym::NoteInfo *a4 = bym::note_info (0x49);
     CHECK (a4 != nullptr);
@@ -220,6 +220,11 @@ namespace
     CHECK (g6 != nullptr);
     CHECK (g6->block == 5);
     CHECK (g6->fnum == 1929);
+
+    const bym::NoteInfo *e7 = bym::note_info (0x68);
+    CHECK (e7 != nullptr);
+    CHECK (e7->block == 6);
+    CHECK (e7->fnum == 1622);
   }
 
   void

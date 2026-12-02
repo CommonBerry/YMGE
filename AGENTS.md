@@ -14,7 +14,7 @@ background** create retro soundtracks for the **YM2612** chip (Sega Genesis /
 Mega Drive) using a friendly programming syntax.
 
 The ecosystem is divided into three formats and four tools, plus the runtime
-library:
+library and the visual composition studio:
 
 1. **`.ymgl` (Yamaha Music Generation Language):** A text-based scripting
    language (YAML/JSON style plus timelines) for humans to write music.
@@ -28,10 +28,17 @@ library:
 5. **`libbym` (Runtime Engine):** A native **C++20** library that runs inside
    the game engine, decodes `.bym` in real time, and drives the **ymfm (MAME)**
    emulator to render stereo 16-bit PCM audio.
+6. **YMGE Studio (Client/Server Web App):** A browser-based visual composer
+   (piano roll) with a Go server that compiles in-process and a real-time
+   preview. It covers the whole flow: visual editing → `.ymgl` → `.ymas` →
+   `.bym` → audio preview → export. It is a **new consumer** of the existing
+   pipeline, never a replacement for the CLI tools or the formats.
 
 The flow is `.ymgl → .ymas → .bym → libbym`. Anyone who needs full control can
 write `.ymas` directly, without going through `.ymgl`. The contract with the
-runtime is always `.bym`.
+runtime is always `.bym`. YMGE Studio sits on top of this exact same flow:
+the `.ymgl` file remains the single source of truth for a Studio project, and
+every Studio project must round-trip through the existing CLI tools unchanged.
 
 ---
 
@@ -47,6 +54,19 @@ scope:
       `malloc`) inside the critical audio rendering loop.
     * **Embedded Emulator:** `ymfm` (from the MAME team), configured with the
       original YM2612 chip clock (**7.67 MHz** / `7670453` Hz).
+* **YMGE Studio Server (`compiler/cmd/studio`):** **Go** (same module as the
+  compiler, so it can import `compiler/internal/*`). Compilation runs
+  **in-process** (`.ymgl → .ymas → .bym` in memory); shell-out is only allowed
+  for WAV rendering via `bymplay`. It serves the static frontend build and a
+  JSON API on `localhost` only.
+* **YMGE Studio Web (`studio/web`):** **Vue 3 + TypeScript + Vite + Pinia**.
+  The piano roll is rendered with **Canvas 2D** (imperative rendering inside a
+  Vue component). No server-side rendering, no external backend services.
+* **YMGE Studio WASM (`studio/wasm`):** `libbym` + `ymfm` compiled with
+  **Emscripten**, driven by an **AudioWorklet** at the `AudioContext` native
+  rate (48 kHz). The zero-allocation rules of `render()` apply unchanged.
+* **Target platform:** browser on `localhost` first. Tauri (or similar) may be
+  evaluated later; do not add desktop-specific dependencies now.
 
 ---
 
@@ -91,7 +111,7 @@ instructions:
 * `0x01` to `0x06`: Select/switch the active YM2612 channel.
 * `0x07` + id: apply a preset; `0x08` + attenuation: volume.
 * `0x0A` + LE16 register + value: raw write (escape hatch).
-* `0x10` to `0x5F`: Musical note IDs mapped to the YM2612 frequency blocks
+* `0x10` to `0x7F`: Musical note IDs mapped to the YM2612 frequency blocks
   (F-Numbers).
 * `0x00`: Rest / silence command.
 * `0x81` to `0xFE`: Dynamic time control (`0x80 + X` = wait X ticks before the
@@ -100,6 +120,40 @@ instructions:
 
 The three complete contracts are in `docs/FORMAT.md`; the note table is in
 `docs/NOTES.md`.
+
+### 3.4. YMGE Studio Architecture (Client/Server)
+
+```
+studio/
+├── web/                  Vue 3 + TS + Vite + Pinia frontend
+├── wasm/                 Emscripten build of libbym + ymfm (AudioWorklet)
+└── projects/             saved projects: NAME.ymgl + NAME.ui.json (UI state)
+compiler/
+└── cmd/studio/           Go server (imports compiler/internal/* in-process)
+```
+
+* **Data model:** the frontend `Project` store mirrors `.ymgl` 1:1
+  (`metadata`, `instruments`, `tracks`, `play`). Notes are edited as
+  `(pitch, start_tick, duration_ticks)` events and serialized into `.ymgl`
+  timeline strings (`C4 - - .`). The `.ymgl` file is the source of truth; the
+  `*.ui.json` sidecar holds only UI state (zoom, scroll, selection).
+* **Hardware-shaped UI:** 6 FM channels, each **monophonic** (no overlapping
+  notes inside a channel — the editor must clamp overlaps), timing quantized
+  to `ticks_per_beat`, `play { run:/loop: }` edited as an ordered track list
+  with a loop-point marker.
+* **API (stateless compile/render):** `POST /api/compile` (`.ymgl` text →
+  `{ ymas, bym, errors[]{line,col,msg} }`), `POST /api/render` (→ WAV),
+  `GET /api/presets` (9 built-in styles + FM parameter ranges from
+  `docs/FORMAT.md`), CRUD `/api/projects`, `GET /api/export` (ymgl/ymas/bym/
+  wav). Compile/render receive text, not project ids, so unsaved edits still
+  preview.
+* **Audio preview strategy (phased):** MVP renders WAV on the server
+  (`bymplay`) and plays it in the browser. Later phases move preview to
+  WASM + AudioWorklet for true real-time play/pause/seek and hot-swap of the
+  compiled `.bym` during playback. WAV rendering stays for export.
+* **Preset audition:** the server can synthesize a minimal `.ymas` (one
+  preset + one note + wait) and render a short WAV, so the FM instrument
+  editor can audition presets in isolation without WASM.
 
 ---
 
@@ -136,6 +190,24 @@ obey the following commandments:
   byte consistency (*endianness check*) so a game running on different
   architectures (x86_64, ARM, etc.) reads `.bym` the same way.
 
+### 🌐 YMGE Studio Rules
+
+1. **Do not fork the formats:** Studio must generate `.ymgl`/`.ymas` through
+   the existing compiler packages and must never reimplement the `.bym`
+   encoder in TypeScript or in a second Go package. Any format limitation
+   found by Studio is fixed in the shared compiler, not worked around.
+2. **Server placement:** the Studio server lives inside `compiler/` (e.g.
+   `compiler/cmd/studio`) because Go `internal/` packages are only importable
+   from within that tree.
+3. **No audio hardware dependencies:** the Studio flow must not require ALSA
+   or any audio device on the server; preview is WAV (MVP) and later WASM in
+   the browser.
+4. **CLI parity:** every Studio project must compile identically with
+   `ymglc`/`ymas` on the command line. Golden tests remain authoritative.
+5. **Phase gate (mandatory):** Studio development follows the phases in
+   `studio/TODO.md`. **After finishing each phase, STOP and ask the user what
+   to do next. Never start the next phase automatically.**
+
 ---
 
 ## 🎯 5. Immediate Next Development Steps
@@ -151,8 +223,12 @@ If the user requests autonomous progress, prioritize the task tree below:
    fuzzing, endianness, rate matrix and final benchmark~~ — done.
 6. ~~Ship **v0.1.0** (F9): semantic versioning, SDK packaging, documentation and
    licenses~~ — done.
-7. Advance **v0.2**: C ABI and engine bindings (Godot/Unity), `.include`/macros,
-   portamento/vibrato/arpeggio and channel 6 DAC/PCM samples.
+7. **Current priority — YMGE Studio:** implement the client/server visual
+   composer following `studio/TODO.md` (phases S0–S4). **Stop at the end of
+   each phase and ask the user before continuing.**
+8. Advance **v0.2** (paused while Studio is the priority): C ABI and engine
+   bindings (Godot/Unity), `.include`/macros, portamento/vibrato/arpeggio and
+   channel 6 DAC/PCM samples.
 
 ## 6. Code Design
 

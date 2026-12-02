@@ -112,19 +112,19 @@ quarter — gives the impulse of discovery without resorting to fanfares.
 
 | Alias | Role | Source | Algorithm | FB | Pan | Character |
 |---|---|---|---:|---:|---|---|
-| `lead` | Main melody | `bright_lead` | 0 | 4 | Center | 4 operators in series, brightness and immediate attack |
-| `warm_lead` | Bond melody | explicit preset | 0 | 3 | Center | Slower attack (AR 20–22) and softened modulation; sweeter |
-| `organ` | Counter-melody / harmonic guides | `organ` | 7 | 0 | Center | Additive, stable, good for thirds and fifths |
-| `arp_left` | Arpeggio | explicit preset | 0 | 3 | Left (2) | Pluck with attenuated carrier (TL 8) to sit behind the lead |
-| `arp_right` | Arpeggio | explicit preset | 0 | 3 | Right (1) | Same patch, opposite pan, for stereo movement |
-| `pad_left` | Pad | explicit preset | 4 | 2 | Left (2) | Slow attack, AMS/PMS 1, wide texture |
-| `pad_right` | Pad | explicit preset | 4 | 2 | Right (1) | Same patch, opposite pan |
-| `pad_center` | Pad | `pad` | 4 | 2 | Center | Fills the fifth of the chord in the bond |
-| `bass` | FM bass | `heavy_bass` | 4 | 6 | Center | Fundamental + octave/fifth, with punch |
-| `kick` | Kick | `kick` | 7 | 7 | Center | Low FM percussion |
-| `snare` | Snare / tom | `snare` | 7 | 7 | Center | Also used as a hybrid kit (C2 = tom, C3 = snare) |
-| `hihat` | Hi-hat | `hihat` | 7 | 7 | Center | Metallic eighth-note pulse |
-| `metal` | Metallic accent | `metal` | 7 | 5 | Center | Bell/clang for the intro and the final chord |
+| `lead` | Main melody | `bright_lead` | 0 | 5 | Center | Cascade 4→2→1→1, bright attack mellowing to sustain |
+| `warm_lead` | Bond melody | explicit preset | 0 | 2 | Center | Softer attack (AR 24–26), low FB; sweet and rounded |
+| `organ` | Counter-melody / harmonic guides | `organ` | 7 | 0 | Center | Additive harmonics 1,2,3,4 (Hammond drawbars) |
+| `arp_left` | Arpeggio | explicit preset | 5 | 3 | Left (2) | Pluck 3:1 ratio, attenuated carrier to sit behind lead |
+| `arp_right` | Arpeggio | explicit preset | 5 | 3 | Right (1) | Same patch, opposite pan, for stereo movement |
+| `pad_left` | Pad | explicit preset | 3 | 0 | Left (2) | Detuned carriers (DT −1/+2), AMS 2, slow swell |
+| `pad_right` | Pad | explicit preset | 3 | 0 | Right (1) | Same patch, opposite pan |
+| `pad_center` | Pad | `pad` | 3 | 0 | Center | Fills the fifth of the chord in the bond |
+| `bass` | FM bass | `heavy_bass` | 5 | 4 | Center | Two stacks, harmonic pop + detuned chorus body |
+| `kick` | Kick | `kick` | 4 | 0 | Center | Pitch-sweep click + sub-octave boom |
+| `snare` | Snare / tom | `snare` | 4 | 7 | Center | FB noise + tonal body; C2 = tom, C3 = snare |
+| `hihat` | Hi-hat | `hihat` | 4 | 7 | Center | FB noise, fast decay, metallic shimmer |
+| `metal` | Metallic accent | `metal` | 4 | 2 | Center | Inharmonic bell (5:1, 3:2 ratios), sustained shimmer |
 
 The complete definitions of `dt`, `mul`, `tl`, `ar`, `d1r`, `d2r`, `sl`, `rr`
 and `ssg` are in the `.ymgl` itself and in the generated `.ymas`. All values

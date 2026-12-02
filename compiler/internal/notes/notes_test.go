@@ -15,6 +15,9 @@ func TestParseTable(t *testing.T) {
 		{"Cb4", 0x3F},
 		{"B#3", 0x40},
 		{"G6", 0x5F},
+		{"E7", 0x68},
+		{"G7", 0x6B},
+		{"A#7", 0x6E},
 	}
 	for _, test := range tests {
 		op, err := Parse(test.name)
@@ -28,7 +31,7 @@ func TestParseTable(t *testing.T) {
 }
 
 func TestParseInvalid(t *testing.T) {
-	for _, name := range []string{"", "C", "C#", "H4", "C7", "G#6", "C-1", "C##4", "C10"} {
+	for _, name := range []string{"", "C", "C#", "H4", "E9", "C-1", "C##4", "C10"} {
 		if _, err := Parse(name); err == nil {
 			t.Errorf("Parse(%q) succeeded, want error", name)
 		}

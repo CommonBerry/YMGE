@@ -1,8 +1,8 @@
-# Notes — C0–G6 range and `(block, fnum)` LUT
+# Notes — C0–D#9 range and `(block, fnum)` LUT
 
 **Phase:** F1 (specification)
 **Reference clock:** `7 670 453` Hz
-**Total:** 80 notes, IDs `0x10`–`0x5F`
+**Total:** 112 notes, IDs `0x10`–`0x7F`
 
 ## Canonical formula
 
@@ -20,8 +20,13 @@ chip's historical convention. A4 = `block 4`, `fnum 1082` (`0x43A`),
 
 ## Encoding
 
-The note ID is the index in the table: `0x10` = C0, `0x5F` = G6. The byte
+The note ID is the index in the table: `0x10` = C0, `0x7F` = D#9. The byte
 `0x00` is rest/silence and is **not** a note.
+
+Above G#8 (`0x78`) no block can keep `fnum <= 2047`, so the table saturates at
+`block 7`, `fnum 2047`: the last seven notes (`0x79`–`0x7F`) are clamped and
+their effective pitch is lower than the nominal frequency. They remain valid
+note IDs for completeness of the `0x10`–`0x7F` opcode range.
 
 The runtime loads this table as `constexpr` (`include/bym/notes.hpp`, F4) and
 writes `(block << 3) | (fnum >> 8)` to `0xA4 + channel` and `fnum & 0xFF` to
@@ -111,3 +116,35 @@ writes `(block << 3) | (fnum >> 8)` to `0xA4 + channel` and `fnum & 0xFF` to
 | `0x5D` | F6 | 1396.913 | 5 | 1718 | `0x6B6` |
 | `0x5E` | F#6 | 1479.978 | 5 | 1820 | `0x71C` |
 | `0x5F` | G6 | 1567.982 | 5 | 1929 | `0x789` |
+| `0x60` | G#6 | 1661.219 | 5 | 2043 | `0x7FB` |
+| `0x61` | A6 | 1760.000 | 6 | 1082 | `0x43A` |
+| `0x62` | A#6 | 1864.655 | 6 | 1147 | `0x47B` |
+| `0x63` | B6 | 1975.533 | 6 | 1215 | `0x4BF` |
+| `0x64` | C7 | 2093.005 | 6 | 1287 | `0x507` |
+| `0x65` | C#7 | 2217.461 | 6 | 1364 | `0x554` |
+| `0x66` | D7 | 2349.318 | 6 | 1445 | `0x5A5` |
+| `0x67` | D#7 | 2489.016 | 6 | 1531 | `0x5FB` |
+| `0x68` | E7 | 2637.020 | 6 | 1622 | `0x656` |
+| `0x69` | F7 | 2793.826 | 6 | 1718 | `0x6B6` |
+| `0x6A` | F#7 | 2959.955 | 6 | 1820 | `0x71C` |
+| `0x6B` | G7 | 3135.963 | 6 | 1929 | `0x789` |
+| `0x6C` | G#7 | 3322.438 | 6 | 2043 | `0x7FB` |
+| `0x6D` | A7 | 3520.000 | 7 | 1082 | `0x43A` |
+| `0x6E` | A#7 | 3729.310 | 7 | 1147 | `0x47B` |
+| `0x6F` | B7 | 3951.066 | 7 | 1215 | `0x4BF` |
+| `0x70` | C8 | 4186.009 | 7 | 1287 | `0x507` |
+| `0x71` | C#8 | 4434.922 | 7 | 1364 | `0x554` |
+| `0x72` | D8 | 4698.636 | 7 | 1445 | `0x5A5` |
+| `0x73` | D#8 | 4978.032 | 7 | 1531 | `0x5FB` |
+| `0x74` | E8 | 5274.041 | 7 | 1622 | `0x656` |
+| `0x75` | F8 | 5587.652 | 7 | 1718 | `0x6B6` |
+| `0x76` | F#8 | 5919.911 | 7 | 1820 | `0x71C` |
+| `0x77` | G8 | 6271.927 | 7 | 1929 | `0x789` |
+| `0x78` | G#8 | 6644.875 | 7 | 2043 | `0x7FB` |
+| `0x79` | A8 | 7040.000 | 7 | 2047 | `0x7FF` |
+| `0x7A` | A#8 | 7458.620 | 7 | 2047 | `0x7FF` |
+| `0x7B` | B8 | 7902.133 | 7 | 2047 | `0x7FF` |
+| `0x7C` | C9 | 8372.018 | 7 | 2047 | `0x7FF` |
+| `0x7D` | C#9 | 8869.844 | 7 | 2047 | `0x7FF` |
+| `0x7E` | D9 | 9397.273 | 7 | 2047 | `0x7FF` |
+| `0x7F` | D#9 | 9956.063 | 7 | 2047 | `0x7FF` |

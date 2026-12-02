@@ -8,39 +8,39 @@
 .channels 6
 
 .preset bass {
-  algo 4
-  fb 6
-  pan 3
-  ams 0
-  pms 0
-  op1 { dt 0, mul 1, tl 40, ar 31, d1r 12, d2r 5, sl 3, rr 8, ssg 0 }
-  op2 { dt 0, mul 1, tl 8, ar 31, d1r 10, d2r 4, sl 2, rr 7, ssg 0 }
-  op3 { dt 0, mul 2, tl 44, ar 31, d1r 14, d2r 6, sl 4, rr 9, ssg 0 }
-  op4 { dt 0, mul 1, tl 4, ar 31, d1r 9, d2r 3, sl 1, rr 6, ssg 0 }
-}
-
-.preset lead {
-  algo 0
+  algo 5
   fb 4
   pan 3
   ams 0
   pms 0
-  op1 { dt 0, mul 2, tl 20, ar 31, d1r 10, d2r 4, sl 2, rr 8, ssg 0 }
-  op2 { dt 0, mul 1, tl 28, ar 31, d1r 12, d2r 6, sl 3, rr 9, ssg 0 }
-  op3 { dt 0, mul 3, tl 16, ar 31, d1r 9, d2r 3, sl 2, rr 7, ssg 0 }
-  op4 { dt 0, mul 1, tl 0, ar 31, d1r 8, d2r 2, sl 1, rr 6, ssg 0 }
+  op1 { dt 0, mul 2, tl 28, ar 31, d1r 22, d2r 8, sl 4, rr 10, ssg 0 }
+  op2 { dt 0, mul 1, tl 0, ar 31, d1r 14, d2r 6, sl 3, rr 10, ssg 0 }
+  op3 { dt 3, mul 1, tl 20, ar 31, d1r 18, d2r 6, sl 3, rr 8, ssg 0 }
+  op4 { dt 0, mul 1, tl 4, ar 31, d1r 12, d2r 5, sl 2, rr 8, ssg 0 }
 }
 
-.preset kick {
-  algo 7
-  fb 7
+.preset lead {
+  algo 0
+  fb 5
   pan 3
   ams 0
   pms 0
-  op1 { dt 7, mul 14, tl 4, ar 31, d1r 31, d2r 31, sl 15, rr 15, ssg 0 }
-  op2 { dt 7, mul 10, tl 8, ar 31, d1r 31, d2r 31, sl 15, rr 15, ssg 0 }
-  op3 { dt 7, mul 12, tl 12, ar 31, d1r 31, d2r 31, sl 15, rr 15, ssg 0 }
-  op4 { dt 7, mul 8, tl 0, ar 31, d1r 31, d2r 31, sl 15, rr 15, ssg 0 }
+  op1 { dt 0, mul 4, tl 22, ar 31, d1r 18, d2r 6, sl 2, rr 10, ssg 0 }
+  op2 { dt 0, mul 2, tl 28, ar 31, d1r 14, d2r 5, sl 2, rr 10, ssg 0 }
+  op3 { dt 0, mul 1, tl 32, ar 31, d1r 12, d2r 4, sl 1, rr 10, ssg 0 }
+  op4 { dt 0, mul 1, tl 0, ar 31, d1r 10, d2r 4, sl 1, rr 10, ssg 0 }
+}
+
+.preset kick {
+  algo 4
+  fb 0
+  pan 3
+  ams 0
+  pms 0
+  op1 { dt 0, mul 5, tl 20, ar 31, d1r 31, d2r 31, sl 15, rr 15, ssg 0 }
+  op2 { dt 0, mul 1, tl 0, ar 31, d1r 16, d2r 10, sl 8, rr 12, ssg 0 }
+  op3 { dt 0, mul 1, tl 40, ar 31, d1r 20, d2r 14, sl 10, rr 12, ssg 0 }
+  op4 { dt 0, mul 0, tl 6, ar 31, d1r 12, d2r 8, sl 6, rr 10, ssg 0 }
 }
 
 .entry main

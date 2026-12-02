@@ -129,7 +129,7 @@ func TestParseTimelineEmpty(t *testing.T) {
 }
 
 func TestParseTimelineErrors(t *testing.T) {
-	for _, src := range []string{"H2", "G#6", "C-1", "C10"} {
+	for _, src := range []string{"H2", "E9", "C-1", "C10"} {
 		if _, _, err := parseTimeline(src, Position{Line: 1, Col: 1}); err == nil {
 			t.Errorf("parseTimeline(%q) succeeded, want error", src)
 		}
@@ -485,7 +485,7 @@ play { run: t }
 			"note out of range",
 			`metadata { bpm: 120, ticks_per_beat: 4 }
 instruments { x: { style: "heavy_bass" } }
-track t { ch1 { instrument: x, notes: "G#6" } }
+track t { ch1 { instrument: x, notes: "E9" } }
 play { run: t }
 `,
 			"E_NOTE_RANGE",

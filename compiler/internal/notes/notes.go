@@ -11,8 +11,8 @@ import (
 const (
 	// OpBase is the bytecode opcode of C0 (note ID 0).
 	OpBase = 0x10
-	// Count is the number of notes in the range C0..G6.
-	Count = 80
+	// Count is the number of notes in the range C0..D#9.
+	Count = 112
 	// Clock is the YM2612 master clock used to build the table.
 	Clock = 7670453
 )
@@ -27,7 +27,7 @@ var letterPitch = map[byte]int{
 
 // Info describes one note entry.
 type Info struct {
-	Op    byte   // bytecode opcode, 0x10..0x5F
+	Op    byte   // bytecode opcode, 0x10..0x7F
 	Name  string // canonical name, e.g. "A4"
 	Block uint8  // YM2612 block (octave), 0..7
 	Fnum  uint16 // YM2612 F-Number, 1..2047
@@ -65,7 +65,7 @@ func bestBlockFnum(freq float64) (uint8, uint16) {
 }
 
 // Parse converts a note name such as "C#4" or "Db4" into its bytecode opcode.
-// Names are case-insensitive and must stay in the C0..G6 range.
+// Names are case-insensitive and must stay in the C0..D#9 range.
 func Parse(name string) (byte, error) {
 	if len(name) < 2 || len(name) > 3 {
 		return 0, errNote(name)
@@ -108,7 +108,7 @@ func Parse(name string) (byte, error) {
 		octave++
 	}
 
-	if octave < 0 || octave > 6 || (octave == 6 && pitch > 7) {
+	if octave < 0 || octave > 9 || (octave == 9 && pitch > 3) {
 		return 0, errNote(name)
 	}
 
@@ -134,5 +134,5 @@ func Lookup(op byte) (Info, bool) {
 }
 
 func errNote(name string) error {
-	return fmt.Errorf("note %q is outside C0..G6", name)
+	return fmt.Errorf("note %q is outside C0..D#9", name)
 }

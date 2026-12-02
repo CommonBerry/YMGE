@@ -21,3 +21,12 @@ Testing/
 # Local Go CLI binaries
 /compiler/ymas
 /compiler/ymglc
+/compiler/studio
+
+# YMGE Studio
+/studio/web/node_modules/
+/studio/web/dist/
+/studio/web/public/wasm/engine.js
+/studio/projects/
+/compiler/cmd/studio/web/dist/*
+!/compiler/cmd/studio/web/dist/.keep

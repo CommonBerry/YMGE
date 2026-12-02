@@ -5,7 +5,12 @@ cycle on a clean machine, through both authoring paths:
 
 ```
 .ymgl ──ymglc──► .ymas ──ymas──► .bym ──libbym/bymplay──► speaker or WAV
-                     ▲
+```
+
+> Prefer composing visually? **YMGE Studio** is a browser-based piano-roll
+> composer with an FM instrument editor and a real-time preview, built on
+> the exact same pipeline: run `scripts/studio.sh` and open
+> http://127.0.0.1:8080. See [`studio/README.md`](../studio/README.md).                     ▲
                      └──────── bymdump ──────── .bym
 ```
 

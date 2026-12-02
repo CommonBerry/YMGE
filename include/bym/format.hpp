@@ -30,7 +30,7 @@ namespace bym
   inline constexpr std::uint8_t kOpVolume = 0x08;
   inline constexpr std::uint8_t kOpRawWrite = 0x0A;
   inline constexpr std::uint8_t kOpNoteFirst = 0x10;
-  inline constexpr std::uint8_t kOpNoteLast = 0x5F;
+  inline constexpr std::uint8_t kOpNoteLast = 0x7F;
   inline constexpr std::uint8_t kOpWaitFirst = 0x81;
   inline constexpr std::uint8_t kOpWaitLast = 0xFE;
   inline constexpr std::uint8_t kOpEnd = 0xFF;

@@ -27,36 +27,37 @@ metadata {
 instruments {
   // Melodic leads and support
   lead:       { style: "bright_lead" }
-  warm_lead:  { algo: 0, fb: 3, pan: 3,
-                op1: { dt: 0, mul: 2, tl: 32, ar: 20, d1r: 8,  d2r: 3, sl: 3, rr: 8,  ssg: 0 },
-                op2: { dt: 0, mul: 1, tl: 36, ar: 20, d1r: 10, d2r: 4, sl: 3, rr: 9,  ssg: 0 },
-                op3: { dt: 0, mul: 3, tl: 28, ar: 22, d1r: 7,  d2r: 3, sl: 2, rr: 7,  ssg: 0 },
-                op4: { dt: 0, mul: 1, tl: 0,  ar: 20, d1r: 6,  d2r: 2, sl: 1, rr: 8,  ssg: 0 } }
+  // Warm lead: Algo 0 cascade with softer attack and lower FB than bright_lead.
+  warm_lead:  { algo: 0, fb: 2, pan: 3,
+                op1: { dt: 0, mul: 2, tl: 30, ar: 24, d1r: 10, d2r: 4, sl: 3, rr: 10, ssg: 0 },
+                op2: { dt: 0, mul: 1, tl: 34, ar: 24, d1r: 12, d2r: 5, sl: 3, rr: 10, ssg: 0 },
+                op3: { dt: 0, mul: 1, tl: 36, ar: 26, d1r: 10, d2r: 4, sl: 2, rr: 9,  ssg: 0 },
+                op4: { dt: 0, mul: 1, tl: 0,  ar: 24, d1r: 8,  d2r: 3, sl: 1, rr: 10, ssg: 0 } }
   organ:      { style: "organ" }
 
-  // Arpeggios, panned for stereo width
-  arp_left:   { algo: 0, fb: 3, pan: 2,
-                op1: { dt: 0, mul: 2, tl: 24, ar: 31, d1r: 18, d2r: 9,  sl: 4, rr: 12, ssg: 0 },
-                op2: { dt: 0, mul: 1, tl: 30, ar: 31, d1r: 16, d2r: 8,  sl: 3, rr: 11, ssg: 0 },
-                op3: { dt: 0, mul: 3, tl: 20, ar: 31, d1r: 20, d2r: 10, sl: 5, rr: 13, ssg: 0 },
-                op4: { dt: 0, mul: 1, tl: 8,  ar: 31, d1r: 14, d2r: 6,  sl: 2, rr: 10, ssg: 0 } }
-  arp_right:  { algo: 0, fb: 3, pan: 1,
-                op1: { dt: 0, mul: 2, tl: 24, ar: 31, d1r: 18, d2r: 9,  sl: 4, rr: 12, ssg: 0 },
-                op2: { dt: 0, mul: 1, tl: 30, ar: 31, d1r: 16, d2r: 8,  sl: 3, rr: 11, ssg: 0 },
-                op3: { dt: 0, mul: 3, tl: 20, ar: 31, d1r: 20, d2r: 10, sl: 5, rr: 13, ssg: 0 },
-                op4: { dt: 0, mul: 1, tl: 8,  ar: 31, d1r: 14, d2r: 6,  sl: 2, rr: 10, ssg: 0 } }
+  // Arpeggios: pluck-style Algo 5 with ratio 3:1, panned for stereo width.
+  arp_left:   { algo: 5, fb: 3, pan: 2,
+                op1: { dt: 0, mul: 3, tl: 24, ar: 31, d1r: 28, d2r: 12, sl: 6, rr: 12, ssg: 0 },
+                op2: { dt: 0, mul: 1, tl: 8,  ar: 31, d1r: 20, d2r: 10, sl: 4, rr: 12, ssg: 0 },
+                op3: { dt: 1, mul: 2, tl: 16, ar: 31, d1r: 24, d2r: 14, sl: 8, rr: 14, ssg: 0 },
+                op4: { dt: 0, mul: 1, tl: 12, ar: 31, d1r: 18, d2r: 8,  sl: 3, rr: 10, ssg: 0 } }
+  arp_right:  { algo: 5, fb: 3, pan: 1,
+                op1: { dt: 0, mul: 3, tl: 24, ar: 31, d1r: 28, d2r: 12, sl: 6, rr: 12, ssg: 0 },
+                op2: { dt: 0, mul: 1, tl: 8,  ar: 31, d1r: 20, d2r: 10, sl: 4, rr: 12, ssg: 0 },
+                op3: { dt: 1, mul: 2, tl: 16, ar: 31, d1r: 24, d2r: 14, sl: 8, rr: 14, ssg: 0 },
+                op4: { dt: 0, mul: 1, tl: 12, ar: 31, d1r: 18, d2r: 8,  sl: 3, rr: 10, ssg: 0 } }
 
-  // Pads, panned left/right/centre
-  pad_left:   { algo: 4, fb: 2, pan: 2, ams: 1, pms: 1,
-                op1: { dt: 1, mul: 1, tl: 32, ar: 14, d1r: 6, d2r: 2, sl: 4, rr: 8, ssg: 0 },
-                op2: { dt: 0, mul: 1, tl: 12, ar: 12, d1r: 5, d2r: 2, sl: 3, rr: 8, ssg: 0 },
-                op3: { dt: 2, mul: 2, tl: 36, ar: 16, d1r: 7, d2r: 3, sl: 5, rr: 9, ssg: 0 },
-                op4: { dt: 0, mul: 1, tl: 8,  ar: 10, d1r: 4, d2r: 1, sl: 2, rr: 7, ssg: 0 } }
-  pad_right:  { algo: 4, fb: 2, pan: 1, ams: 1, pms: 1,
-                op1: { dt: 1, mul: 1, tl: 32, ar: 14, d1r: 6, d2r: 2, sl: 4, rr: 8, ssg: 0 },
-                op2: { dt: 0, mul: 1, tl: 12, ar: 12, d1r: 5, d2r: 2, sl: 3, rr: 8, ssg: 0 },
-                op3: { dt: 2, mul: 2, tl: 36, ar: 16, d1r: 7, d2r: 3, sl: 5, rr: 9, ssg: 0 },
-                op4: { dt: 0, mul: 1, tl: 8,  ar: 10, d1r: 4, d2r: 1, sl: 2, rr: 7, ssg: 0 } }
+  // Pads: Algo 3 with detuned carriers for chorus, panned left/right.
+  pad_left:   { algo: 3, fb: 0, pan: 2, ams: 2, pms: 1,
+                op1: { dt: 0, mul: 1, tl: 30, ar: 12, d1r: 4, d2r: 2, sl: 4, rr: 10, ssg: 0 },
+                op2: { dt: 5, mul: 1, tl: 6,  ar: 14, d1r: 3, d2r: 1, sl: 3, rr: 10, ssg: 0 },
+                op3: { dt: 0, mul: 1, tl: 34, ar: 10, d1r: 5, d2r: 2, sl: 5, rr: 12, ssg: 0 },
+                op4: { dt: 2, mul: 1, tl: 4,  ar: 16, d1r: 3, d2r: 1, sl: 3, rr: 12, ssg: 0 } }
+  pad_right:  { algo: 3, fb: 0, pan: 1, ams: 2, pms: 1,
+                op1: { dt: 0, mul: 1, tl: 30, ar: 12, d1r: 4, d2r: 2, sl: 4, rr: 10, ssg: 0 },
+                op2: { dt: 5, mul: 1, tl: 6,  ar: 14, d1r: 3, d2r: 1, sl: 3, rr: 10, ssg: 0 },
+                op3: { dt: 0, mul: 1, tl: 34, ar: 10, d1r: 5, d2r: 2, sl: 5, rr: 12, ssg: 0 },
+                op4: { dt: 2, mul: 1, tl: 4,  ar: 16, d1r: 3, d2r: 1, sl: 3, rr: 12, ssg: 0 } }
   pad_center: { style: "pad" }
 
   // Rhythm section

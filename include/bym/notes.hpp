@@ -7,7 +7,7 @@
 namespace bym
 {
   inline constexpr std::uint8_t kNoteFirst = 0x10;
-  inline constexpr std::uint8_t kNoteLast = 0x5F;
+  inline constexpr std::uint8_t kNoteLast = 0x7F;
   inline constexpr std::uint8_t kNoteCount = kNoteLast - kNoteFirst + 1;
 
   /* YM2612 (block, fnum) pair for one note opcode. */
@@ -17,7 +17,7 @@ namespace bym
     std::uint16_t fnum;
   };
 
-  /* Canonical C0..G6 table generated from docs/NOTES.md. Stored by note ID
+  /* Canonical C0..D#9 table generated from docs/NOTES.md. Stored by note ID
    * (opcode - kNoteFirst) so the hot path never computes a frequency. */
   inline constexpr std::array<NoteInfo, kNoteCount> kNoteTable = { {
     { 0, 643 },    /* 0x10 C0  */
@@ -99,7 +99,39 @@ namespace bym
     { 5, 1622 },   /* 0x5C E6  */
     { 5, 1718 },   /* 0x5D F6  */
     { 5, 1820 },   /* 0x5E F#6 */
-    { 5, 1929 }    /* 0x5F G6  */
+    { 5, 1929 },   /* 0x5F G6  */
+    { 5, 2043 },   /* 0x60 G#6 */
+    { 6, 1082 },   /* 0x61 A6  */
+    { 6, 1147 },   /* 0x62 A#6 */
+    { 6, 1215 },   /* 0x63 B6  */
+    { 6, 1287 },   /* 0x64 C7  */
+    { 6, 1364 },   /* 0x65 C#7 */
+    { 6, 1445 },   /* 0x66 D7  */
+    { 6, 1531 },   /* 0x67 D#7 */
+    { 6, 1622 },   /* 0x68 E7  */
+    { 6, 1718 },   /* 0x69 F7  */
+    { 6, 1820 },   /* 0x6A F#7 */
+    { 6, 1929 },   /* 0x6B G7  */
+    { 6, 2043 },   /* 0x6C G#7 */
+    { 7, 1082 },   /* 0x6D A7  */
+    { 7, 1147 },   /* 0x6E A#7 */
+    { 7, 1215 },   /* 0x6F B7  */
+    { 7, 1287 },   /* 0x70 C8  */
+    { 7, 1364 },   /* 0x71 C#8 */
+    { 7, 1445 },   /* 0x72 D8  */
+    { 7, 1531 },   /* 0x73 D#8 */
+    { 7, 1622 },   /* 0x74 E8  */
+    { 7, 1718 },   /* 0x75 F8  */
+    { 7, 1820 },   /* 0x76 F#8 */
+    { 7, 1929 },   /* 0x77 G8  */
+    { 7, 2043 },   /* 0x78 G#8 */
+    { 7, 2047 },   /* 0x79 A8  */
+    { 7, 2047 },   /* 0x7A A#8 */
+    { 7, 2047 },   /* 0x7B B8  */
+    { 7, 2047 },   /* 0x7C C9  */
+    { 7, 2047 },   /* 0x7D C#9 */
+    { 7, 2047 },   /* 0x7E D9  */
+    { 7, 2047 }    /* 0x7F D#9 */
   } };
 
   constexpr bool
@@ -118,7 +150,7 @@ namespace bym
     return &kNoteTable[opcode - kNoteFirst];
   }
 
-  static_assert (kNoteCount == 80);
+  static_assert (kNoteCount == 112);
   static_assert (kNoteTable[0x49 - kNoteFirst].block == 4);
   static_assert (kNoteTable[0x49 - kNoteFirst].fnum == 1082);
 }
