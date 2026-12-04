@@ -17,6 +17,11 @@ const emit = defineEmits<{ (e: 'seek', tick: number): void }>()
 
 const GUTTER_W = 56
 const RULER_H = 28
+// Ruler is split into two horizontal bands so the playhead handle and
+// bar numbers never overlap:
+//   - Handle band: y = 0 .. HANDLE_BAND_H (exclusive)
+//   - Text band:   y = HANDLE_BAND_H .. RULER_H
+const HANDLE_BAND_H = 14
 const RESIZE_PX = 4
 const GRID_FONT = '10px "JetBrains Mono Variable", monospace'
 
@@ -149,22 +154,43 @@ function drawGrid(w: number, h: number) {
     }
   }
 
-  // Vertical lines: snap (faint), beat (medium), bar (strong).
+  // Vertical lines: iterate by grid line type instead of every tick.
+  // This is O(visible grid lines) instead of O(visible ticks), critical for
+  // large songs at zoom-out.
   const startTick = Math.max(0, Math.floor(xToTick(GUTTER_W)))
   const endTick = Math.min(totalTicks.value, Math.ceil(xToTick(w)) + 1)
   const barTicks = 4 * tpb.value
-  // Keep structural lines legible at extreme zoom-out instead of drawing a
-  // solid wall of subpixel grid lines.
-  const majorTicks = barTicks * Math.max(1, Math.ceil(24 / (barTicks * project.zoomX)))
-  const showBeat = tpb.value * project.zoomX >= 6
-  const showSnap = snapTicks.value * project.zoomX >= 4
-  for (let tick = startTick; tick <= endTick; tick++) {
+
+  // Major (bar) lines: always drawn.
+  const majorStep = Math.max(1, Math.ceil(24 / (barTicks * project.zoomX)))
+  const majorInterval = barTicks * majorStep
+  const firstMajor = Math.ceil(startTick / majorInterval) * majorInterval
+  ctx.strokeStyle = '#3A3A3E'
+  for (let tick = firstMajor; tick <= endTick; tick += majorInterval) {
     const x = tickToX(tick)
-    if (tick % majorTicks === 0) ctx.strokeStyle = '#3A3A3E'
-    else if (showBeat && tick % tpb.value === 0) ctx.strokeStyle = '#262629'
-    else if (showSnap && tick % snapTicks.value === 0) ctx.strokeStyle = '#212124'
-    else continue
     ctx.beginPath(); ctx.moveTo(x, RULER_H); ctx.lineTo(x, h); ctx.stroke()
+  }
+
+  // Beat lines: drawn when wide enough.
+  if (tpb.value * project.zoomX >= 6) {
+    const firstBeat = Math.ceil(startTick / tpb.value) * tpb.value
+    ctx.strokeStyle = '#262629'
+    for (let tick = firstBeat; tick <= endTick; tick += tpb.value) {
+      if (tick % majorInterval === 0) continue // already drawn as major
+      const x = tickToX(tick)
+      ctx.beginPath(); ctx.moveTo(x, RULER_H); ctx.lineTo(x, h); ctx.stroke()
+    }
+  }
+
+  // Snap lines: drawn when wide enough.
+  if (snapTicks.value * project.zoomX >= 4) {
+    const firstSnap = Math.ceil(startTick / snapTicks.value) * snapTicks.value
+    ctx.strokeStyle = '#212124'
+    for (let tick = firstSnap; tick <= endTick; tick += snapTicks.value) {
+      if (tick % majorInterval === 0 || (tpb.value * project.zoomX >= 6 && tick % tpb.value === 0)) continue
+      const x = tickToX(tick)
+      ctx.beginPath(); ctx.moveTo(x, RULER_H); ctx.lineTo(x, h); ctx.stroke()
+    }
   }
 }
 
@@ -222,12 +248,28 @@ function drawNoteRect(note: NoteEvent, color: string, ghost: boolean, channelNum
 }
 
 function drawNotes() {
+  const canvasW = ctx!.canvas.clientWidth
+  const canvasH = ctx!.canvas.clientHeight
+  const visLeft = GUTTER_W
+  const visRight = canvasW
+  const visTop = RULER_H
+  const visBottom = canvasH
+
   for (const segment of segments.value) {
     const channel = segment.track.channels.find((c) => c.number === project.selectedChannel)
     if (!channel) continue
     const color = CHANNEL_COLORS[channel.number]
+    const segOffset = segment.startTick
     for (const note of channel.notes) {
-      drawNoteRect(note, color, false, channel.number, segment.startTick)
+      // Quick viewport culling before the more expensive drawNoteRect.
+      const noteLeft = tickToX(segOffset + note.start)
+      const noteRight = noteLeft + note.duration * project.zoomX
+      const noteTop = pitchToY(note.pitch)
+      const noteBottom = noteTop + rowH.value
+      if (noteRight < visLeft || noteLeft > visRight || noteBottom < visTop || noteTop > visBottom) {
+        continue
+      }
+      drawNoteRect(note, color, false, channel.number, segOffset)
     }
   }
 }
@@ -248,11 +290,27 @@ function drawMarquee() {
 }
 
 function drawGhosts() {
+  const canvasW = ctx!.canvas.clientWidth
+  const canvasH = ctx!.canvas.clientHeight
+  const visLeft = GUTTER_W
+  const visRight = canvasW
+  const visTop = RULER_H
+  const visBottom = canvasH
+
   for (const segment of segments.value) {
+    const segOffset = segment.startTick
     for (const channel of segment.track.channels) {
       if (channel.number === project.selectedChannel) continue
+      const color = CHANNEL_COLORS[channel.number]
       for (const note of channel.notes) {
-        drawNoteRect(note, CHANNEL_COLORS[channel.number], true, 0, segment.startTick)
+        const noteLeft = tickToX(segOffset + note.start)
+        const noteRight = noteLeft + note.duration * project.zoomX
+        const noteTop = pitchToY(note.pitch)
+        const noteBottom = noteTop + rowH.value
+        if (noteRight < visLeft || noteLeft > visRight || noteBottom < visTop || noteTop > visBottom) {
+          continue
+        }
+        drawNoteRect(note, color, true, 0, segOffset)
       }
     }
   }
@@ -270,20 +328,32 @@ function drawCursor(h: number) {
   if (!ctx) return
   const tick = displayedPlaybackTick()
   if (tick < 0 || tick > totalTicks.value) return
-  const x = Math.round(tickToX(tick))
-  if (x < GUTTER_W || x > ctx.canvas.clientWidth) return
+  const centerX = Math.round(tickToX(tick))
+  if (centerX < GUTTER_W || centerX > ctx.canvas.clientWidth) return
 
   // Persistent playhead: visible and draggable before play, while paused and
-  // during playback. The ruler handle is deliberately larger than the line.
+  // during playback. All geometry is centered on a single centerX so the
+  // handle, triangle and vertical line are perfectly aligned.
+  // The handle lives in the top HANDLE_BAND_H of the ruler; the vertical
+  // line extends through the entire canvas.
   ctx.fillStyle = '#2D9CDB'
-  ctx.fillRect(x - 4, 0, 9, 8)
+
+  // Handle rectangle centered on centerX, full height of handle band.
+  const handleW = 9
+  const handleH = HANDLE_BAND_H
+  ctx.fillRect(centerX - handleW / 2, 0, handleW, handleH)
+
+  // Triangle centered on centerX, sitting on the bottom of the handle band.
+  const triH = 6
   ctx.beginPath()
-  ctx.moveTo(x - 4, 8)
-  ctx.lineTo(x + 4, 8)
-  ctx.lineTo(x, 13)
+  ctx.moveTo(centerX - handleW / 2, handleH)
+  ctx.lineTo(centerX + handleW / 2, handleH)
+  ctx.lineTo(centerX, handleH + triH)
   ctx.closePath()
   ctx.fill()
-  ctx.fillRect(x, 13, 1, h - 13)
+
+  // Vertical line from the tip of the triangle through the entire canvas.
+  ctx.fillRect(centerX, handleH + triH, 1, h - (handleH + triH))
 }
 
 function drawGutter(h: number) {
@@ -333,14 +403,22 @@ function drawRuler(w: number) {
   const startBar = Math.floor(Math.max(0, xToTick(GUTTER_W)) / barTicks)
   const endBar = Math.ceil(xToTick(w) / barTicks) + 1
   const barStep = Math.max(1, Math.ceil(32 / (barTicks * project.zoomX)))
+  // Tick marks in the handle band (top part of ruler).
   for (let bar = startBar; bar <= endBar; bar += barStep) {
     const x = tickToX(bar * barTicks)
     if (x < GUTTER_W - 20) continue
     ctx.strokeStyle = '#3A3A3E'
-    ctx.beginPath(); ctx.moveTo(x, RULER_H - 8); ctx.lineTo(x, RULER_H); ctx.stroke()
-    ctx.fillStyle = '#94949B'
-    ctx.fillText(String(bar + 1), x + 4, RULER_H - 12)
+    ctx.beginPath(); ctx.moveTo(x, HANDLE_BAND_H - 4); ctx.lineTo(x, HANDLE_BAND_H); ctx.stroke()
   }
+  // Bar numbers in the text band (bottom part of ruler).
+  const textY = HANDLE_BAND_H + (RULER_H - HANDLE_BAND_H) / 2 + 3 // vertically centered in text band
+  for (let bar = startBar; bar <= endBar; bar += barStep) {
+    const x = tickToX(bar * barTicks)
+    if (x < GUTTER_W - 20) continue
+    ctx.fillStyle = '#94949B'
+    ctx.fillText(String(bar + 1), x + 4, textY)
+  }
+  // Bottom border of the ruler.
   ctx.strokeStyle = '#3A3A3E'
   ctx.beginPath(); ctx.moveTo(0, RULER_H - 1); ctx.lineTo(w, RULER_H - 1); ctx.stroke()
 }
@@ -605,18 +683,36 @@ function resetZoom() {
   scheduleDraw()
 }
 
+// Normalize wheel delta to pixels. Browsers report in pixels (DOM_DELTA_PIXEL=0),
+// lines (DOM_DELTA_LINE=1), or pages (DOM_DELTA_PAGE=2). A typical line is ~40px.
+const LINE_HEIGHT_PX = 40
+const PAGE_HEIGHT_PX = 400
+function normalizeWheelDelta(delta: number, deltaMode: number): number {
+  if (deltaMode === 0) return delta // DOM_DELTA_PIXEL
+  if (deltaMode === 1) return delta * LINE_HEIGHT_PX // DOM_DELTA_LINE
+  if (deltaMode === 2) return delta * PAGE_HEIGHT_PX // DOM_DELTA_PAGE
+  return delta
+}
+
 function onWheel(event: WheelEvent) {
   event.preventDefault()
   const point = localPoint(event)
+  const deltaX = normalizeWheelDelta(event.deltaX, event.deltaMode)
+  const deltaY = normalizeWheelDelta(event.deltaY, event.deltaMode)
+
   if (event.ctrlKey || event.metaKey) {
     zoomHorizontal(event.deltaY < 0 ? 1.2 : 1 / 1.2, point.x)
   } else if (event.altKey) {
     zoomVertical(event.deltaY < 0 ? 1.2 : 1 / 1.2, point.y)
   } else if (event.shiftKey || point.y < RULER_H) {
-    scrollX.value += event.deltaY + event.deltaX
+    // Horizontal scroll: use the dominant axis (many browsers map shift+wheel
+    // to horizontal by setting deltaX, but some set deltaY). Pick the larger
+    // absolute value to avoid double-scrolling.
+    const h = Math.abs(deltaX) >= Math.abs(deltaY) ? deltaX : deltaY
+    scrollX.value += h
   } else {
-    scrollY.value += event.deltaY
-    scrollX.value += event.deltaX
+    scrollY.value += deltaY
+    scrollX.value += deltaX
   }
   clampScroll()
   scheduleDraw()
@@ -626,8 +722,10 @@ function clampScroll() {
   const el = canvas.value
   if (!el) return
   ensureGridEnd()
-  scrollX.value = Math.round(Math.max(0, Math.min(scrollX.value, maxScrollX.value)))
-  scrollY.value = Math.round(Math.max(0, Math.min(scrollY.value, maxScrollY.value)))
+  // Keep fractional scroll positions for smooth trackpad scrolling.
+  // Rounding only happens when converting to canvas coordinates in draw().
+  scrollX.value = Math.max(0, Math.min(scrollX.value, maxScrollX.value))
+  scrollY.value = Math.max(0, Math.min(scrollY.value, maxScrollY.value))
 }
 
 function scrollOctave(direction: number) {

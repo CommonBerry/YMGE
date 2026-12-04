@@ -1,21 +1,29 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue'
 import { api, ApiRequestError } from '../api/client'
 import { useProjectStore } from '../stores/project'
 import { WasmPreview } from '../audio/wasmEngine'
 import NumericScrubber from './NumericScrubber.vue'
 import AppIcon from './AppIcon.vue'
+import ScopeWindow from './ScopeWindow.vue'
 import { hasProjectNotes } from '../model/types'
+import { buildSongSegments } from '../model/song'
+
+// Injection key for the WasmPreview engine so ScopeWindow can access it.
+import type { InjectionKey } from 'vue'
+const EngineKey: InjectionKey<WasmPreview> = Symbol('wasm-preview-engine')
 
 // S3 transport: real-time WASM preview (bit-identical to bymplay) with
 // play/pause/stop, seek, loop and hot-swap during playback. The previous
 // whole-song WAV path remains as a fallback for browsers without AudioWorklet.
 const project = useProjectStore()
 const engine = new WasmPreview()
+provide(EngineKey, engine)
 const busy = ref(false)
 const status = ref('')
 const loopEnabled = ref(true)
 const fallback = ref(false)
+const scopeOpen = ref(false)
 
 let loadedSource = ''
 let swapTimer: ReturnType<typeof setTimeout> | undefined
@@ -36,6 +44,18 @@ const positionLabel = computed(() => {
   const beat = Math.floor((tick % barTicks) / tpb) + 1
   const withinBeat = (tick % tpb) + 1
   return `${String(bar).padStart(3, '0')}.${beat}.${String(withinBeat).padStart(2, '0')}`
+})
+
+// Loop region from the arrangement (last loop-marked segment).
+const loopRegion = computed(() => {
+  const segments = buildSongSegments(project.document)
+  const loopSeg = segments.find((s) => s.loopStart)
+  if (!loopSeg) return { startTick: 0, endTick: 0, hasLoop: false }
+  return {
+    startTick: loopSeg.startTick,
+    endTick: loopSeg.endTick,
+    hasLoop: true,
+  }
 })
 
 function decodeBym(base64: string): Uint8Array {
@@ -71,9 +91,13 @@ async function play() {
     }
     await engine.init()
     project.setCompileErrors([])
+    // Apply loop region (start/end ticks) before loading so the engine
+    // can wrap the cursor and the worklet can enforce loop at the right point.
+    const { startTick, endTick, hasLoop } = loopRegion.value
+    engine.setLoopRegion(startTick, endTick, hasLoop)
+    engine.setLoop(loopEnabled.value)
     if (loadedSource !== project.previewSource) {
       await compileAndLoad()
-      engine.setLoop(loopEnabled.value)
       await engine.playLoaded(project.playbackTick)
     } else {
       await engine.play()
@@ -83,8 +107,6 @@ async function play() {
   } catch (err) {
     console.error('[TransportBar] play error:', err)
     if (!fallback.value && !(err instanceof ApiRequestError)) {
-      // AudioWorklet unavailable or wedged (e.g. embedded Chromium):
-      // degrade gracefully to the whole-song WAV preview instead of hanging.
       fallback.value = true
       status.value = `AudioWorklet error: ${err instanceof Error ? err.message : String(err)} — WAV preview`
       try {
@@ -136,6 +158,10 @@ function seekTick(tick: number) {
 function toggleLoop() {
   loopEnabled.value = !loopEnabled.value
   engine.setLoop(loopEnabled.value)
+  // Re-apply region when loop is toggled so the worklet enables/disables
+  // the loop point on the currently active song.
+  const { startTick, endTick, hasLoop } = loopRegion.value
+  engine.setLoopRegion(startTick, endTick, hasLoop)
   if (wavAudio) wavAudio.loop = loopEnabled.value
 }
 
@@ -171,8 +197,18 @@ watch(
     if (swapTimer) clearTimeout(swapTimer)
     swapTimer = setTimeout(async () => {
       if (!project.playing || loadedSource === project.previewSource) return
+      // Capture the current tick BEFORE compiling, so we can seek to the
+      // same musical position after the new song loads (which may have a
+      // different tickRate if BPM changed).
+      const targetTick = engine.cursorTick()
       try {
         await compileAndLoad()
+        // Apply loop region to the new song.
+        const { startTick, endTick, hasLoop } = loopRegion.value
+        engine.setLoopRegion(startTick, endTick, hasLoop)
+        engine.setLoop(loopEnabled.value)
+        // Seek to the captured tick using the NEW tickRate, then swap.
+        engine.seekTick(targetTick)
         engine.hotSwap()
         status.value = 'live update'
       } catch (err) {
@@ -254,6 +290,7 @@ defineExpose({ play, pause, stop, seekTick })
     <button v-else class="primary transport-btn" @click="pause"><AppIcon name="pause" /> Pause</button>
     <button class="transport-btn" @click="stop"><AppIcon name="stop" /> Stop</button>
     <button class="loop icon-btn" :class="{ on: loopEnabled }" title="Loop playback" aria-label="Loop playback" @click="toggleLoop"><AppIcon name="loop" /></button>
+    <button class="scope icon-btn" :class="{ on: scopeOpen }" title="Oscilloscope" aria-label="Oscilloscope" @click="scopeOpen = !scopeOpen"><AppIcon name="scope" /></button>
     <span class="position mono" title="Playhead: bar.beat.tick">{{ positionLabel }}</span>
     <NumericScrubber
       class="bpm"
@@ -266,6 +303,7 @@ defineExpose({ play, pause, stop, seekTick })
     <span class="tpb dim">{{ project.document.metadata.ticksPerBeat }} TPB</span>
     <span class="status dim">{{ status }}</span>
   </div>
+  <ScopeWindow />
 </template>
 
 <style scoped>
@@ -273,6 +311,7 @@ defineExpose({ play, pause, stop, seekTick })
 .transport-btn { display: inline-flex; align-items: center; gap: 4px; }
 .icon-btn { width: 24px; display: inline-grid; place-items: center; padding: 0; }
 .loop.on { color: var(--ink-inverse); background: var(--accent); border-color: var(--accent); }
+.scope.on { color: var(--ink-inverse); background: var(--accent); border-color: var(--accent); }
 .position {
   height: 20px;
   min-width: 80px;

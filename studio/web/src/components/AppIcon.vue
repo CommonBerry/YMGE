@@ -1,7 +1,7 @@
 <script setup lang="ts">
 withDefaults(defineProps<{
   name: 'play' | 'pause' | 'stop' | 'loop' | 'pencil' | 'select' | 'fit' |
-    'previous' | 'next' | 'up' | 'down' | 'close' | 'settings' | 'warning' | 'zoom-in' | 'zoom-out'
+    'previous' | 'next' | 'up' | 'down' | 'close' | 'settings' | 'warning' | 'zoom-in' | 'zoom-out' | 'scope'
   label?: string
 }>(), { label: '' })
 </script>
@@ -39,6 +39,7 @@ withDefaults(defineProps<{
     <path v-else-if="name === 'close'" d="m3 3 10 10M13 3 3 13" />
     <g v-else-if="name === 'settings'"><path d="M2 4h12M2 8h12M2 12h12" /><path d="M5 2v4M10 6v4M7 10v4" stroke-width="2" /></g>
     <g v-else-if="name === 'warning'"><path d="m8 1 7 13H1L8 1Z" /><path d="M8 5v4M8 12v1" stroke-width="2" /></g>
+    <g v-else-if="name === 'scope'"><path d="M3 8h10M8 3v10" /><path d="M3 8c0-2 2-5 5-5s5 3 5 5-2 5-5 5" stroke-width="0.8" fill="none" /></g>
   </svg>
 </template>
 

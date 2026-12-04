@@ -9,6 +9,12 @@ export interface LoadedSong {
   loopFlag: boolean
 }
 
+export interface ScopeData {
+  frames: number
+  left: Float32Array
+  right: Float32Array
+}
+
 // Any unresponsive AudioWorklet step falls back to WAV after two seconds.
 export const WORKLET_TIMEOUT_MS = 2000
 
@@ -30,6 +36,13 @@ export class WasmPreview {
   private playingFlag = false
   private ready = false
 
+  // Loop state (persisted across loads/swaps).
+  private loopEnabled = true
+  private loopStartTick = 0
+  private loopEndTick = 0
+  private songLoopFlag = false // whether the .bym has a loop point at all
+  private pendingLoopRegion = false // region not yet sent to worklet
+
   onEnded: (() => void) | null = null
   onError: ((message: string) => void) | null = null
 
@@ -39,6 +52,10 @@ export class WasmPreview {
 
   get rate(): number {
     return this.tickRate
+  }
+
+  get isLooping(): boolean {
+    return this.loopEnabled
   }
 
   async init(): Promise<void> {
@@ -63,6 +80,8 @@ export class WasmPreview {
     })
     console.log('[WasmPreview] worklet ready')
     this.ready = true
+    // Apply any pending loop state after init.
+    if (this.loopEnabled && this.songLoopFlag) this.sendLoopRegion()
   }
 
   private readyResolve: (() => void) | null = null
@@ -88,6 +107,16 @@ export class WasmPreview {
     }
   }
 
+  private sendLoopRegion() {
+    if (!this.node || !this.songLoopFlag) return
+    this.node.port.postMessage({
+      type: 'set-loop-region',
+      startTick: this.loopStartTick,
+      endTick: this.loopEndTick,
+    })
+    this.pendingLoopRegion = false
+  }
+
   /** Compiles are posted to the inactive slot so the current song keeps
    * playing while the new one loads. */
   async load(bytes: Uint8Array): Promise<LoadedSong> {
@@ -102,6 +131,12 @@ export class WasmPreview {
     })
     const song = await withTimeout(promise, WORKLET_TIMEOUT_MS, 'worklet song load')
     this.tickRate = song.tickRate
+    this.songLoopFlag = song.loopFlag
+    // Apply loop intent to the newly loaded song.
+    if (this.loopEnabled && this.songLoopFlag) {
+      this.node!.port.postMessage({ type: 'set-loop', enabled: true })
+      this.pendingLoopRegion = true
+    }
     return song
   }
 
@@ -109,6 +144,11 @@ export class WasmPreview {
   private swap() {
     this.activeSlot = 1 - this.activeSlot
     this.node!.port.postMessage({ type: 'swap', slot: this.activeSlot })
+    // Ensure loop intent follows the active slot.
+    if (this.loopEnabled && this.songLoopFlag) {
+      this.node!.port.postMessage({ type: 'set-loop', enabled: true })
+      if (this.pendingLoopRegion) this.sendLoopRegion()
+    }
   }
 
   /** Hot-swap: seek the freshly loaded slot to the current cursor and
@@ -140,6 +180,10 @@ export class WasmPreview {
     this.swap()
     this.startTick = Math.max(0, startTick)
     this.node!.port.postMessage({ type: 'seek', seconds: this.startTick / this.tickRate })
+    // Apply loop region now that the song is active.
+    if (this.loopEnabled && this.songLoopFlag && this.pendingLoopRegion) {
+      this.sendLoopRegion()
+    }
     await this.play()
   }
 
@@ -167,13 +211,75 @@ export class WasmPreview {
   }
 
   setLoop(enabled: boolean) {
+    this.loopEnabled = enabled
     this.node?.port.postMessage({ type: 'set-loop', enabled })
+  }
+
+  /** Call after the song arrangement is known to set the loop region for the
+   * cursor. If the song has no loop point, this disables loop for the cursor. */
+  setLoopRegion(startTick: number, endTick: number, hasLoopPoint: boolean) {
+    this.loopStartTick = startTick
+    this.loopEndTick = endTick
+    this.songLoopFlag = hasLoopPoint
+    if (hasLoopPoint && this.loopEnabled) {
+      this.pendingLoopRegion = true
+      if (this.ready) this.sendLoopRegion()
+    }
+  }
+
+  /** Enable or disable the oscilloscope (scope) in the worklet.
+   * When enabled, the worklet captures master waveform into a ring buffer. */
+  setScopeEnabled(enabled: boolean) {
+    this.node?.port.postMessage({ type: 'set-scope-enabled', enabled })
+  }
+
+  /** Request the latest scope waveform data from the worklet.
+   * Returns up to `maxFrames` of stereo float32 samples (-1..1). */
+  async getScopeData(maxFrames = 1024): Promise<ScopeData> {
+    if (!this.ready || !this.node) return { frames: 0, left: new Float32Array(0), right: new Float32Array(0) }
+    return new Promise((resolve) => {
+      const handler = (event: MessageEvent) => {
+        const msg = event.data
+        if (msg.type === 'scope-data') {
+          this.node!.port.onmessage = (e) => this.onMessage(e.data)
+          resolve({
+            frames: msg.frames,
+            left: new Float32Array(msg.left),
+            right: new Float32Array(msg.right),
+          })
+        }
+      }
+      // Temporarily replace the message handler.
+      const originalHandler = this.node!.port.onmessage
+      this.node!.port.onmessage = handler
+      this.node!.port.postMessage({ type: 'get-scope-data', frames: maxFrames })
+      // Timeout fallback.
+      setTimeout(() => {
+        this.node!.port.onmessage = originalHandler
+        resolve({ frames: 0, left: new Float32Array(0), right: new Float32Array(0) })
+      }, 100)
+    })
   }
 
   cursorTick(): number {
     if (!this.ctx || this.tickRate === 0) return 0
     if (!this.playingFlag) return this.startTick
-    return this.startTick + (this.ctx.currentTime - this.startCtxTime) * this.tickRate
+    let elapsed = this.ctx.currentTime - this.startCtxTime
+    let tick = this.startTick + elapsed * this.tickRate
+
+    // Loop-aware cursor: if loop is enabled and we have a loop region,
+    // wrap the cursor inside [loopStartTick, loopEndTick).
+    if (this.loopEnabled && this.songLoopFlag && this.loopEndTick > this.loopStartTick) {
+      const loopLength = this.loopEndTick - this.loopStartTick
+      if (tick >= this.loopEndTick) {
+        const over = tick - this.loopEndTick
+        const loops = Math.floor(over / loopLength) + 1
+        tick = this.loopStartTick + (over % loopLength)
+        // Adjust startCtxTime so subsequent calls stay in sync.
+        this.startCtxTime += loops * loopLength / this.tickRate
+      }
+    }
+    return tick
   }
 
   destroy() {

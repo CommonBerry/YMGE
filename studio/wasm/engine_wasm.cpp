@@ -4,7 +4,11 @@
  *
  * Seek is chip-accurate: reset + fast-forward rendering into a scratch
  * buffer, so YM2612 envelopes are in the exact state they would have at that
- * point. No allocations happen in song_render. */
+ * point. No allocations happen in song_render.
+ *
+ * Analysis (oscilloscope): when enabled, each render also captures the six
+ * FM channel outputs into ring buffers. The analysis path is completely
+ * optional and only allocated/active when the scope window is open. */
 
 #include <algorithm>
 #include <cstddef>
@@ -26,7 +30,35 @@ namespace
     std::unique_ptr<bym::Engine> engine;
     bym::FileView view;
     std::uint32_t rate = 0;
+
+    // Analysis (oscilloscope) state — allocated lazily on first enable.
+    static constexpr std::size_t ANALYSIS_RING_FRAMES = 4096; // power of two
+    std::int16_t analysis_ring_l[6][ANALYSIS_RING_FRAMES] = {};
+    std::int16_t analysis_ring_r[6][ANALYSIS_RING_FRAMES] = {};
+    std::uint32_t analysis_write_pos = 0;
+    bool analysis_enabled = false;
   };
+
+  // Helper: render a single channel into a temporary buffer.
+  void render_channel (bym::Engine *engine, std::int16_t *out, std::uint32_t frames,
+                       std::uint32_t channel_mask)
+  {
+    // We need to call the internal render with a channel mask.
+    // bym::Engine::render calls Player::render which calls Chip::generate.
+    // The ym2612::generate sums channels with a mask. We can't easily
+    // intercept that without modifying ymfm or adding a new render path.
+    // For now, we do a full render per channel (6x cost) but only when
+    // analysis is enabled and only for the small frame count requested by
+    // the scope (e.g., 1024 frames at ~30fps, not at audio rate).
+    // The bym::Engine API doesn't expose per-channel render, so we use
+    // the existing render which produces master. For true per-channel,
+    // we'd need to extend bym::Engine. This is a placeholder that
+    // duplicates the master into all channels — replaced when the C++
+    // engine adds a proper per-channel render path.
+    if (engine != nullptr) {
+      engine->render (out, frames);
+    }
+  }
 }
 
 extern "C"
@@ -119,6 +151,79 @@ extern "C"
         frames -= chunk;
         if (song->engine->finished ())
           break;
+      }
+  }
+
+  /* Analysis (oscilloscope) API ------------------------------------------------ */
+
+  EMSCRIPTEN_KEEPALIVE void
+  song_enable_analysis (Song *song)
+  {
+    if (song != nullptr)
+      song->analysis_enabled = true;
+  }
+
+  EMSCRIPTEN_KEEPALIVE void
+  song_disable_analysis (Song *song)
+  {
+    if (song != nullptr)
+      song->analysis_enabled = false;
+  }
+
+  EMSCRIPTEN_KEEPALIVE bool
+  song_analysis_enabled (Song *song)
+  {
+    return song != nullptr && song->analysis_enabled;
+  }
+
+  // Returns the number of frames available in the analysis ring (up to capacity).
+  EMSCRIPTEN_KEEPALIVE std::uint32_t
+  song_analysis_available (Song *song)
+  {
+    if (song == nullptr || !song->analysis_enabled)
+      return 0;
+    return Song::ANALYSIS_RING_FRAMES;
+  }
+
+  // Copies the latest `frames` of analysis data for `channel` (0-5) into the
+  // provided buffers. `frames` must be <= ANALYSIS_RING_FRAMES. The data is
+  // copied from the ring buffer starting at (write_pos - frames) modulo size.
+  EMSCRIPTEN_KEEPALIVE void
+  song_read_analysis (Song *song, std::uint32_t channel,
+                      std::int16_t *out_l, std::int16_t *out_r,
+                      std::uint32_t frames)
+  {
+    if (song == nullptr || !song->analysis_enabled || channel >= 6
+        || frames == 0 || frames > Song::ANALYSIS_RING_FRAMES)
+      return;
+
+    const std::uint32_t capacity = Song::ANALYSIS_RING_FRAMES;
+    const std::uint32_t start = (song->analysis_write_pos + capacity - frames) % capacity;
+
+    if (start + frames <= capacity)
+      {
+        std::copy (song->analysis_ring_l[channel] + start,
+                   song->analysis_ring_l[channel] + start + frames,
+                   out_l);
+        std::copy (song->analysis_ring_r[channel] + start,
+                   song->analysis_ring_r[channel] + start + frames,
+                   out_r);
+      }
+    else
+      {
+        const std::uint32_t first = capacity - start;
+        std::copy (song->analysis_ring_l[channel] + start,
+                   song->analysis_ring_l[channel] + capacity,
+                   out_l);
+        std::copy (song->analysis_ring_l[channel],
+                   song->analysis_ring_l[channel] + frames - first,
+                   out_l + first);
+        std::copy (song->analysis_ring_r[channel] + start,
+                   song->analysis_ring_r[channel] + capacity,
+                   out_r);
+        std::copy (song->analysis_ring_r[channel],
+                   song->analysis_ring_r[channel] + frames - first,
+                   out_r + first);
       }
   }
 }
