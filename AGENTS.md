@@ -65,8 +65,9 @@ scope:
 * **YMGE Studio WASM (`studio/wasm`):** `libbym` + `ymfm` compiled with
   **Emscripten**, driven by an **AudioWorklet** at the `AudioContext` native
   rate (48 kHz). The zero-allocation rules of `render()` apply unchanged.
-* **Target platform:** browser on `localhost` first. Tauri (or similar) may be
-  evaluated later; do not add desktop-specific dependencies now.
+* **Target platform:** browser on `localhost` and **Tauri 2 desktop** (D1).
+  The desktop shell in `studio/desktop` spawns the same Go server and `bymplay`
+  as sidecars; it must not introduce another compiler, API or preview path.
 
 ---
 

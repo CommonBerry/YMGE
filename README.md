@@ -169,7 +169,7 @@ bytes plus rendered PCM hash are pinned in `tests/golden/`.
 
 ## YMGE Studio — visual composer
 
-**YMGE Studio** is the browser-based visual composer for the YM2612. It adds a
+**YMGE Studio** is the browser and desktop visual composer for the YM2612. It adds a
 six-channel piano roll, FM instrument editor, project management and audio
 preview on top of the same compiler and runtime used by the command-line
 tools. It runs locally and requires no audio device on the server.
@@ -201,6 +201,25 @@ starting it:
 ```sh
 ./scripts/studio.sh --no-run
 ```
+
+### Run the Tauri desktop app
+
+The desktop shell requires Rust/Cargo and the
+[Tauri system prerequisites](https://v2.tauri.app/start/prerequisites/). On
+Debian/Ubuntu, the native packages include `libgtk-3-dev`,
+`libwebkit2gtk-4.1-dev`, `libayatana-appindicator3-dev` and `librsvg2-dev`.
+Then run:
+
+```sh
+./scripts/desktop.sh          # build sidecars, launch the desktop app
+./scripts/desktop.sh --build  # produce native installers/bundles
+```
+
+Tauri starts the Go server on an available loopback port, waits for its health
+check and opens the same embedded Studio frontend used by the browser. Both
+`studio` and `bymplay` ship as sidecars. Desktop projects live in the OS
+application-data directory, and closing the window terminates the server.
+Browser and desktop builds share the same compiler, UI and preview engine.
 
 ### Compose and preview
 
@@ -523,6 +542,7 @@ YMGE/
 │   └── internal/{ymgl,ymas,bym,notes,presets}
 ├── studio/
 │   ├── web/                         Vue 3 + TypeScript piano roll and FM UI
+│   ├── desktop/                     Tauri 2 shell and sidecar packaging
 │   ├── wasm/                        Emscripten libbym/ymfm AudioWorklet engine
 │   ├── projects/                    local .ymgl projects and UI sidecars
 │   └── README.md / TODO.md          Studio guide and phased development plan
@@ -548,6 +568,8 @@ YMGE/
 - ✅ **v0.1.0**: goldens, fuzz, ASan/UBSan, SDK packaging and release docs
 - ✅ **YMGE Studio (S0–S5)**: visual composition, FM editing, project storage,
   WASM/WAV preview and `.ymgl`/`.ymas`/`.bym`/`.wav` export
+- ✅ **Tauri desktop shell (D1)**: native window, dynamic-port Go/bymplay
+  sidecars, per-user projects and native bundle configuration
 
 See [`CHANGELOG.md`](CHANGELOG.md) for the release notes,
 [`docs/VERSIONING.md`](docs/VERSIONING.md) for the version policy,
@@ -566,4 +588,6 @@ Available** under
 [`LICENSE-THE-XENONS-RUINS.md`](LICENSE-THE-XENONS-RUINS.md): they may only be
 used as part of the YMGE project and may not be reused in other projects or
 forks. The vendored `ymfm` emulator keeps its own BSD-3-Clause license in
-`third_party/ymfm/`.
+`third_party/ymfm/`. Studio's self-hosted Inter and JetBrains Mono fonts use
+the SIL Open Font License; their notices ship under
+`studio/web/public/licenses/`.

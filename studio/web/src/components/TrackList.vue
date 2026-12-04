@@ -125,6 +125,6 @@ function panLabel(number: number): string {
 .mini { width: 20px; min-height: 20px; height: 20px; padding: 0; font-size: 10px; line-height: 12px; }
 .mute.on { color: var(--ink-inverse); background: var(--error); border-color: var(--error); }
 .solo.on { color: var(--ink-inverse); background: var(--ok); border-color: var(--ok); }
-.instrument { width: 100%; min-height: 20px; height: 20px; margin-top: 4px; font-size: 12px; }
+.instrument { width: 100%; min-height: 24px; height: 24px; margin-top: 4px; font-size: 12px; }
 .hint { padding: 8px 8px 4px; font-size: 10px; line-height: 12px; }
 </style>

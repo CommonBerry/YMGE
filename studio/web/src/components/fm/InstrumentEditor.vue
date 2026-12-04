@@ -180,11 +180,11 @@ function close() {
 .algo-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
 .algo-btn { position: relative; min-width: 0; padding: 4px; background: var(--bg-void); }
 .algo-btn.selected { background: #2D9CDB40; border-color: var(--accent); }
-.algo-num { position: absolute; right: 4px; bottom: 4px; color: var(--text-dim); font-family: 'Cascadia Mono', 'SFMono-Regular', Consolas, monospace; font-size: 10px; }
+.algo-num { position: absolute; right: 4px; bottom: 4px; color: var(--text-dim); font-family: var(--font-mono); font-size: 10px; }
 .algo-name { margin-top: 4px; font-size: 10px; line-height: 12px; }
 .global-fields { margin-top: 8px; display: flex; flex-direction: column; gap: 4px; }
 .pan-field { display: flex; align-items: center; gap: 8px; font-size: 12px; }
-.pan-field select { flex: 1; min-height: 20px; height: 20px; }
+.pan-field select { flex: 1; min-height: 24px; height: 24px; }
 .operators { min-width: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
 @media (max-width: 1199px) {
   .editor-body { grid-template-columns: 200px minmax(0, 1fr); }

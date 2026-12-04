@@ -1,7 +1,7 @@
 # ADR 0004 — Desktop packaging evaluation for YMGE Studio
 
-**Status:** accepted (evaluation only — no desktop work in S4)
-**Date:** 2026-12-02
+**Status:** accepted and implemented (D1)
+**Date:** 2026-12-02 (implementation: 2026-12-03)
 
 ## Context
 
@@ -57,14 +57,29 @@ server keeps running on localhost.
 - Cons for this project: large runtime, high RAM, and the Go server would
   still be a sidecar. No advantage over Tauri here.
 
-## Decision (to implement in a future phase)
+## Decision
 
 Prefer **Tauri + Go sidecar (A)** when desktop packaging is scheduled, with
 **PWA (C)** as the zero-cost intermediate step for users who only want an
 icon. Wails (B) stays as a fallback if maintaining two thin shells ever
 becomes cheaper than the sidecar.
 
-Open tasks before implementation: validate the real-time AudioWorklet
-transport in a regular Chrome/Firefox (S3.4/S3.5 caveat), pick per-OS
-`projects/` and temp directories, define the sidecar health-check/port
-protocol, and document the Rust+Go+Node build in `docs/RELEASE.md`.
+## Implementation notes (D1)
+
+Tauri spawns `studio` and supplies `bymplay` as a second sidecar. The server
+listens on a dynamically allocated loopback port; a real `/api/health` request
+must succeed before the main window is created. The sidecar is terminated on
+application exit. Projects use the platform app-data directory and examples
+are bundled as read-only resources.
+
+One detail was refined during implementation: the webview loads the frontend
+**from the Go sidecar's loopback origin**, rather than from `tauri://localhost`.
+The production frontend is still bundled (inside the Go executable), but this
+keeps API requests, WASM/worklet loading and downloads on exactly the same
+origin as the browser build. No CORS exception, frontend API switch or second
+compilation path is needed.
+
+The remaining AudioWorklet caveat is unchanged: transport validation in a
+regular browser/WebKitGTK runtime is still required; WAV fallback is shared.
+The Rust+Go+Node build and native prerequisites are documented in
+`docs/RELEASE.md`.

@@ -18,7 +18,7 @@ const emit = defineEmits<{ (e: 'seek', tick: number): void }>()
 const GUTTER_W = 56
 const RULER_H = 28
 const RESIZE_PX = 4
-const GRID_FONT = '10px "Cascadia Mono", "SFMono-Regular", Consolas, monospace'
+const GRID_FONT = '10px "JetBrains Mono Variable", monospace'
 
 const CHANNEL_COLORS: Record<number, string> = {
   1: '#2D9CDB', 2: '#27AE60', 3: '#F2994A', 4: '#EB5757', 5: '#94949B', 6: '#1D6FA3',
@@ -716,6 +716,9 @@ onMounted(() => {
   observer = new ResizeObserver(resize)
   if (wrap.value) observer.observe(wrap.value)
   centerInitialPitch()
+  // Canvas does not participate in CSS font loading; redraw once the embedded
+  // technical font is ready so ruler labels never retain fallback metrics.
+  void document.fonts.load(GRID_FONT).then(scheduleDraw)
   cursorRaf = requestAnimationFrame(animateCursor)
   watch(
     () => [project.document, project.selectedChannel, project.trackName, project.songView, project.zoomX, project.snapDiv, project.selection],
@@ -863,24 +866,21 @@ function addTrack() {
   border-bottom: 1px solid var(--border);
   font-size: 12px;
 }
-.roll-toolbar select { min-height: 20px; height: 20px; }
+.roll-toolbar select { min-height: 24px; height: 24px; }
 .sep { width: 4px; }
 .tool { width: 24px; min-height: 24px; height: 24px; display: inline-grid; place-items: center; padding: 0; }
-.tool:active:not(:disabled) { padding: 0; }
 .tool.labeled { width: auto; display: inline-flex; align-items: center; gap: 4px; padding: 0 4px; }
-.tool.labeled:active:not(:disabled) { padding: 1px 4px 0; }
 .tool.on { color: var(--ink-inverse); background: var(--accent); border-color: var(--accent); }
 .zoom-controls { display: flex; align-items: center; }
 .zoom-controls .tool { border-right-width: 1px; }
 .zoom-readout { min-width: 48px; height: 24px; display: inline-flex; align-items: center; justify-content: center; color: var(--text-dim); background: var(--bg-void); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); font-size: 10px; }
-.reset-zoom { width: 36px; font-family: 'Cascadia Mono', 'SFMono-Regular', Consolas, monospace; font-size: 10px; }
+.reset-zoom { width: 36px; font-family: var(--font-mono); font-size: 10px; }
 .sel-count { color: var(--accent); font-size: 10px; line-height: 12px; text-transform: uppercase; }
 .canvas-wrap { flex: 1; min-height: 0; display: flex; background: var(--bg-void); }
 .canvas-stack { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
 .grid { flex: 1; width: 100%; min-width: 0; min-height: 0; display: block; cursor: crosshair; touch-action: none; }
 .horizontal-nav { height: 20px; display: flex; align-items: center; border-top: 1px solid var(--border); background: var(--bg-panel); }
 .horizontal-nav button, .vertical-nav button { width: 20px; min-height: 20px; height: 20px; display: grid; place-items: center; border: 0; padding: 0; }
-.horizontal-nav button:active:not(:disabled), .vertical-nav button:active:not(:disabled) { padding: 0; }
 .horizontal-scroll { flex: 1; min-width: 0; height: 16px; margin: 0; cursor: ew-resize; }
 .vertical-nav { width: 20px; display: flex; flex-direction: column; align-items: center; padding: 0; border-left: 1px solid var(--border); background: var(--bg-panel); }
 .vertical-scroll { flex: 1; min-height: 0; width: 16px; margin: 0; writing-mode: vertical-lr; direction: ltr; cursor: ns-resize; }

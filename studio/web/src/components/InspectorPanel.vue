@@ -191,7 +191,7 @@ function moveStep(index: number, delta: number) {
 .instrument-row, .play-row { min-height: 28px; display: flex; align-items: center; gap: 4px; padding: 4px 8px; font-size: 12px; }
 .inst-name { min-width: 0; flex: 1; }
 .inst-edit { display: flex; align-items: center; justify-content: space-between; gap: 4px; text-align: left; background: var(--bg-control); }
-.play-row select { min-width: 0; flex: 1; min-height: 20px; height: 20px; }
+.play-row select { min-width: 0; flex: 1; min-height: 24px; height: 24px; }
 .kind { width: 36px; font-size: 10px; font-weight: 600; line-height: 12px; text-transform: uppercase; }
 .kind.loop { color: var(--ok); }
 .kind.run { color: var(--accent); }
@@ -201,7 +201,6 @@ function moveStep(index: number, delta: number) {
 .errors { padding: 8px; font-size: 12px; white-space: pre-wrap; }
 .mini { width: 20px; min-height: 20px; height: 20px; padding: 0; }
 .icon-button { display: inline-grid; place-items: center; }
-.icon-button:active:not(:disabled) { padding: 0; }
 .ymas-toggle { cursor: pointer; user-select: none; }
 .ymas-toggle:hover { color: var(--accent); }
 .ymas-view .output { max-height: 320px; margin: 4px 8px; overflow: auto; font-size: 12px; line-height: 14px; }

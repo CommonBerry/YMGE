@@ -44,9 +44,9 @@ export class WasmPreview {
   async init(): Promise<void> {
     if (this.ready) return
     this.ctx = new AudioContext({ latencyHint: 'interactive' })
-    // Some environments (embedded/headless Chromium) never resolve
-    // addModule; fail fast so the transport can fall back to WAV preview.
+    console.log('[WasmPreview] AudioContext created, adding module...')
     await withTimeout(this.ctx.audioWorklet.addModule('/wasm/preview-worklet.js'), WORKLET_TIMEOUT_MS, 'audioWorklet.addModule')
+    console.log('[WasmPreview] addModule resolved, creating node...')
     this.node = new AudioWorkletNode(this.ctx, 'bym-preview', {
       numberOfInputs: 0,
       numberOfOutputs: 1,
@@ -61,6 +61,7 @@ export class WasmPreview {
         resolve()
       }
     })
+    console.log('[WasmPreview] worklet ready')
     this.ready = true
   }
 
@@ -125,7 +126,9 @@ export class WasmPreview {
 
   async play() {
     await this.init()
+    console.log('[WasmPreview] resuming AudioContext...')
     await withTimeout(this.ctx!.resume(), WORKLET_TIMEOUT_MS, 'AudioContext.resume')
+    console.log('[WasmPreview] AudioContext resumed, state:', this.ctx!.state)
     this.startCtxTime = this.ctx!.currentTime
     this.node!.port.postMessage({ type: 'play' })
     this.playingFlag = true

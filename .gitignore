@@ -27,6 +27,11 @@ Testing/
 /studio/web/node_modules/
 /studio/web/dist/
 /studio/web/public/wasm/engine.js
+/studio/web/public/wasm/preview-worklet.js
 /studio/projects/
 /compiler/cmd/studio/web/dist/*
 !/compiler/cmd/studio/web/dist/.keep
+/studio/desktop/node_modules/
+/studio/desktop/src-tauri/target/
+/studio/desktop/src-tauri/binaries/
+/studio/desktop/src-tauri/gen/

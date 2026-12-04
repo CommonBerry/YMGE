@@ -4,13 +4,13 @@ Browser-based visual composer for the YM2612, on top of the existing
 `.ymgl → .ymas → .bym → libbym` pipeline. Runs on `localhost`; the `.ymgl`
 file stays the source of truth and compiles identically with the CLI tools.
 
-**Status:** S5 complete — professional interface implementing
+**Status:** S5 and the Tauri desktop shell (D1) complete — professional interface implementing
 [`docs/DESIGN.md`](../docs/DESIGN.md), responsive desktop workspace with
 collapsible panels, numeric scrubbers throughout the FM editor, complete
 song overview, easy horizontal navigation and a draggable persistent
 playhead. The real-time WASM preview remains bit-identical to `bymplay` for
 all 6 golden examples; unresponsive AudioWorklet steps fall back to WAV after
-2 seconds. Desktop packaging remains a separate evaluation
+2 seconds. The Tauri desktop shell reuses this same frontend and sidecar API
 ([ADR 0004](../docs/adr/0004-desktop-evaluation.md)). See [`TODO.md`](TODO.md)
 for the completed phased plan.
 
@@ -22,9 +22,11 @@ Chrome/Firefox by pressing Play; the WASM/native PCM parity proof is
 
 **WASM build:** `studio/wasm/build.sh` (requires emsdk at `~/tools/emsdk`,
 override with `$EMSDK`) compiles `libbym` + `ymfm` into a single-file UMD
-`engine.js` (AudioWorklet has no ES-module imports, hence `importScripts`).
-`scripts/studio.sh` runs it automatically when emsdk is present;
-`studio/wasm/poc.mjs [name]` checks the PCM hash against `tests/golden`.
+`engine.js`, then prepends it to the processor to produce a self-contained
+`preview-worklet.js` (AudioWorklet supports neither ES-module imports nor
+`importScripts`). `scripts/studio.sh` runs it automatically when emsdk is
+present; `studio/wasm/poc.mjs [name]` checks the PCM hash against
+`tests/golden`.
 
 **Editing:** click empty grid to draw, drag note body to move, drag its right
 edge to resize, right-click to delete. Mouse wheel scrolls, Shift+wheel (or
@@ -66,7 +68,10 @@ border and warning icon in the channel list, with details in the inspector.
 
 **Interface:** the Osmium design system uses the strict quantized palette,
 4px spatial grid, square geometry, 20/24px controls and 16px monochrome SVG
-icons. The workspace is responsive on desktop; below **1024×640**, only a
+icons. **Inter Variable** and **JetBrains Mono Variable** are self-hosted WOFF2
+fonts, so browser and Tauri/WebKitGTK builds use identical UI and Canvas
+metrics without depending on installed system fonts. The workspace is
+responsive on desktop; below **1024×640**, only a
 desktop-viewport-required notice is shown. Channels and Inspector can be
 collapsed independently from the status bar; the piano keeps its own grid
 column and expands into the released space. FM and tempo values use
@@ -84,6 +89,22 @@ scripts/studio.sh --no-run   # build only
 
 Requirements: Go ≥ 1.22, Node ≥ 20 (both work via `mise`), CMake/C++20 for
 `bymplay` (WAV rendering only — no audio hardware needed).
+
+## Tauri desktop
+
+```sh
+scripts/desktop.sh          # native development build and launch
+scripts/desktop.sh --build  # native production bundles
+```
+
+Requires Rust/Cargo and the platform packages from the
+[Tauri prerequisites](https://v2.tauri.app/start/prerequisites/). The desktop
+shell spawns the Go server on an available loopback port and opens the same
+embedded frontend after `/api/health` succeeds. `studio` and `bymplay` are
+bundled as sidecars; examples are read-only resources. Projects are stored in
+`app_data/projects` for the current OS user, separately from browser projects.
+Closing the app kills its server. See
+[`docs/adr/0004-desktop-evaluation.md`](../docs/adr/0004-desktop-evaluation.md).
 
 ## Dev workflow (hot reload)
 
@@ -104,6 +125,9 @@ compiler/cmd/studio/     Go server (net/http, no external deps)
   api.go                 compile/render/presets/export handlers
   projects.go            .ymgl + .ui.json storage (atomic writes)
   *_test.go              httptest suites (fake + real bymplay)
+studio/desktop/          Tauri 2 shell, sidecar build and native bundles
+  src-tauri/src/main.rs  sidecar lifecycle, dynamic port and main window
+  scripts/prepare.mjs    canonical Studio build + target-triple binaries
 studio/web/              Vue 3 + TS + Vite + Pinia
   src/api/client.ts      typed API client (stateless compile/render)
   src/stores/project.ts  project document + UI state
@@ -145,6 +169,7 @@ cd studio/web && npm run typecheck
 cd studio/web && npm test               # model units + e2e parity (e2e skips
                                         # when the server is offline)
 cd studio/web && npm run test:e2e       # same, but REQUIRES the server on :8080
+cd studio/desktop/src-tauri && cargo fmt --check && cargo check
 ```
 
 The e2e suite parses every `examples/*.ymgl`, re-serializes it through the

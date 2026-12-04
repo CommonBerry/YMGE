@@ -88,6 +88,30 @@ c++ -std=c++20 -I"$STAGE/include" /tmp/sdk_smoke.cpp \
 - [ ] The smoke test prints the correct version.
 - [ ] `bymplay --wav` from the package generates a valid WAV from an example.
 
+## 4b. Desktop package (Tauri)
+
+Install the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/),
+including Rust/Cargo and the platform webview development packages. On
+Debian/Ubuntu:
+
+```sh
+sudo apt install libgtk-3-dev libwebkit2gtk-4.1-dev \
+  libayatana-appindicator3-dev librsvg2-dev
+./scripts/desktop.sh --build
+```
+
+The preparation step invokes `scripts/studio.sh --no-run`, then copies
+`build/studio` and `build/bymplay` to target-triple-suffixed Tauri sidecars.
+Bundles are written under `studio/desktop/src-tauri/target/release/bundle/`.
+Projects are stored in the OS application-data directory, not in the bundle.
+
+- [ ] Launch the app without a separately running Studio server.
+- [ ] Compile, preview and export the current buffer; verify WAV rendering.
+- [ ] Save/reopen a project in the per-user data directory.
+- [ ] Open all bundled official examples.
+- [ ] Close the app and verify that no `studio` sidecar remains running.
+- [ ] Run `cargo fmt --check` and `cargo check` in `studio/desktop/src-tauri`.
+
 ## 5. Platform matrix
 
 The C++ runtime is native; run the checklist on each platform (or use a matching

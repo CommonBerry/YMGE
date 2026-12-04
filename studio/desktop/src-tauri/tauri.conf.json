@@ -1,0 +1,30 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "YMGE Studio",
+  "version": "0.1.0",
+  "identifier": "com.commonberry.ymge.studio",
+  "build": {
+    "beforeDevCommand": "node scripts/prepare.mjs",
+    "beforeBuildCommand": "node scripts/prepare.mjs",
+    "frontendDist": "../../web/dist"
+  },
+  "app": {
+    "windows": []
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "icon": [
+      "icons/icon.png",
+      "icons/icon.ico",
+      "icons/icon.icns"
+    ],
+    "externalBin": [
+      "binaries/studio",
+      "binaries/bymplay"
+    ],
+    "resources": {
+      "../../../examples": "examples"
+    }
+  }
+}

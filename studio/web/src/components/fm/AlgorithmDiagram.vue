@@ -72,6 +72,6 @@ function edgePath(from: number, to: number): string {
 .node { stroke-width: 1; vector-effect: non-scaling-stroke; }
 .node.carrier { fill: #2D9CDB40; stroke: var(--accent); }
 .node.modulator { fill: var(--bg-void); stroke: var(--warning); }
-.label { fill: var(--text); font-family: 'Cascadia Mono', 'SFMono-Regular', Consolas, monospace; font-size: 10px; text-anchor: middle; }
-.out-label { fill: var(--ok); font-family: 'Cascadia Mono', 'SFMono-Regular', Consolas, monospace; font-size: 10px; }
+.label { fill: var(--text); font-family: var(--font-mono); font-size: 10px; text-anchor: middle; }
+.out-label { fill: var(--ok); font-family: var(--font-mono); font-size: 10px; }
 </style>

@@ -78,8 +78,8 @@ The interface enforces a strict, quantized palette built upon an achromatic char
 All typography must render with crisp edge hinting. Blurred sub-pixel anti-aliasing on small sizes is prohibited.
 
 ### 4.1 Type Classifications
-1. **UI Sans (Labels, Menus, Dialogs):** Neutral geometric grotesque sans-serif typeface with high x-height and open apertures.
-2. **Technical Monospace (Data, Hex, Registers, Timelines):** Fixed-width technical or crisp bitmap typeface with strict tabular figure alignment and distinct glyph differentiation (`0` vs `O`, `1` vs `l` vs `I`).
+1. **UI Sans (Labels, Menus, Dialogs):** **Inter Variable**, self-hosted as WOFF2; a neutral geometric grotesque with high x-height and open apertures.
+2. **Technical Monospace (Data, Hex, Registers, Timelines):** **JetBrains Mono Variable**, self-hosted as WOFF2, with strict tabular figure alignment and distinct glyph differentiation (`0` vs `O`, `1` vs `l` vs `I`). Both fonts are bundled locally so browser and WebKitGTK builds have identical metrics.
 
 ### 4.2 Type Scale (Strict)
 

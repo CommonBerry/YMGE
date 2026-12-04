@@ -2,11 +2,12 @@
 
 **Scope:** client/server visual composer for the YM2612 (piano roll, real-time
 preview, full `.ymgl → .ymas → .bym → audio` flow, fast export), running in the
-browser on `localhost`.
+browser on `localhost` and in the Tauri desktop shell (D1).
 **Master guidelines:** [`../AGENTS.md`](../AGENTS.md) (§3.4 Studio Architecture
 and "YMGE Studio Rules").
 **Stack (decided):** Vue 3 + TypeScript + Vite + Pinia · Canvas 2D piano roll ·
-Go server at `compiler/cmd/studio` · preview WAV first, then WASM/AudioWorklet.
+Go server at `compiler/cmd/studio` · preview WAV first, then WASM/AudioWorklet ·
+Tauri 2 desktop shell at `studio/desktop` (D1).
 **Legend:** IDs are stable references — tick items, never renumber.
 
 ---
@@ -251,7 +252,7 @@ using `../docs/DESIGN.md` as the normative visual contract.
   fit-to-song; wheel-over-ruler and Shift+wheel pan horizontally. The virtual
   timeline appends two bars whenever its right edge is approached, allowing
   playhead placement and note editing beyond the initial four bars. Zoom is
-  clamped to 1–32 px/tick and 4–24 px/lane, including Fit and saved UI state.
+  clamped to 0.25–32 px/tick and 4–24 px/lane, including Fit and saved UI state.
 - [x] **S5.4** Numeric Scrubbers for FM operators, global FM parameters, BPM
   and ticks/beat: vertical drag, modifier fine-adjust, double-click direct
   entry and keyboard control.
@@ -273,8 +274,29 @@ improvements are usable end to end, with all suites green.
 
 ---
 
+## D1 — Tauri desktop shell (complete)
+
+**Goal:** package the existing Studio as a native desktop app without forking
+its UI, compiler, formats or preview engine.
+
+- [x] **D1.1** Tauri 2 shell in `studio/desktop`, with a 1440×900 main window
+  and a 1024×640 minimum content area.
+- [x] **D1.2** Go server as a sidecar on a dynamic loopback port; HTTP health
+  check gates window creation and the process is killed when the app exits.
+- [x] **D1.3** `bymplay` as a second sidecar for WAV preview/export. Build
+  preparation reuses `scripts/studio.sh` and applies Rust target-triple names.
+- [x] **D1.4** Projects in the OS app-data directory; official examples bundled
+  as read-only resources. The webview loads the sidecar-served frontend, so no
+  second API origin, CORS exception or TypeScript encoder is introduced.
+- [x] **D1.5** `scripts/desktop.sh` development and native-bundle commands,
+  application icon, release documentation and ADR update.
+
+⛔ **STOP — desktop integration review with the user.**
+
+---
+
 ## Out of scope (for these phases)
 
-Desktop packaging (Tauri), multi-user/collaboration, cloud storage, `.ymas`
+Multi-user/collaboration, cloud storage, `.ymas`
 free-text editing inside Studio, `.include`/macros, portamento/vibrato/
 arpeggio, channel 6 DAC/PCM samples (all tracked in `../BACKLOG.md`).

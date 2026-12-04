@@ -10,6 +10,9 @@ see [`docs/VERSIONING.md`](docs/VERSIONING.md).
 
 ### Added
 
+- **Tauri desktop shell** for YMGE Studio: Go server and `bymplay` sidecars,
+  dynamic loopback port with health check, per-user project storage, bundled
+  read-only examples, native application bundles and automatic server cleanup.
 - **YMGE Studio** (`studio/`, `compiler/cmd/studio`): a client/server visual
   composer for the browser on localhost, covering the whole
   `.ymgl → .ymas → .bym → audio` flow:
@@ -49,6 +52,12 @@ see [`docs/VERSIONING.md`](docs/VERSIONING.md).
 
 ### Fixed
 
+- Studio typography is deterministic across browser and Tauri/WebKitGTK:
+  self-hosted Inter Variable and JetBrains Mono Variable replace unavailable
+  system-font assumptions, including explicit Canvas font loading. Buttons use
+  non-native, flat rendering without inset bottom shadows or active-state
+  vertical padding, preventing clipped text and dark lines on accent controls.
+  Selects use a CSS chevron and 24px height for complete text in WebKitGTK.
 - Play is disabled until any track contains a note (including the Space
   shortcut), and deleting every note stops the active preview.
 - Horizontal/vertical zoom and restored UI state are clamped to human-scale

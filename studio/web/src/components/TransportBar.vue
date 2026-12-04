@@ -81,11 +81,12 @@ async function play() {
     project.playing = true
     animate()
   } catch (err) {
+    console.error('[TransportBar] play error:', err)
     if (!fallback.value && !(err instanceof ApiRequestError)) {
       // AudioWorklet unavailable or wedged (e.g. embedded Chromium):
       // degrade gracefully to the whole-song WAV preview instead of hanging.
       fallback.value = true
-      status.value = 'AudioWorklet unavailable — WAV preview'
+      status.value = `AudioWorklet error: ${err instanceof Error ? err.message : String(err)} — WAV preview`
       try {
         await playWav()
         return
@@ -271,7 +272,6 @@ defineExpose({ play, pause, stop, seekTick })
 .transport { min-width: 0; display: flex; align-items: center; gap: 4px; }
 .transport-btn { display: inline-flex; align-items: center; gap: 4px; }
 .icon-btn { width: 24px; display: inline-grid; place-items: center; padding: 0; }
-.icon-btn:active:not(:disabled) { padding: 0; }
 .loop.on { color: var(--ink-inverse); background: var(--accent); border-color: var(--accent); }
 .position {
   height: 20px;
